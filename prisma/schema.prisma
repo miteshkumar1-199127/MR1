@@ -1,0 +1,170 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  password      String?
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  businesses    Business[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Business {
+  id               String             @id @default(cuid())
+  name             String
+  category         String             // e.g., 'restaurant', 'retail', 'services', etc.
+  language         String             @default("en") // ISO language code
+  description      String?
+  website          String?
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts            Post[]
+  schedules        Schedule[]
+  analyticsSnapshots AnalyticsSnapshot[]
+  adCampaigns      AdCampaign[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  title       String
+  caption     String
+  mediaUrl    String?   // URL to uploaded media (image/video)
+  platforms   String    // JSON array of platforms: ["instagram", "facebook", "whatsapp"]
+  status      String    @default("draft") // 'draft', 'scheduled', 'published'
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  
+  // Analytics fields
+  impressions Int       @default(0)
+  likes       Int       @default(0)
+  comments    Int       @default(0)
+  clicks      Int       @default(0)
+  
+  businessId  String
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  schedules   Schedule[]
+  adCampaigns AdCampaign[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  postId      String
+  businessId  String
+  platform    String   // 'instagram', 'facebook', 'whatsapp'
+  scheduledAt DateTime
+  status      String   @default("pending") // 'pending', 'published', 'failed'
+  errorMessage String?
+  publishedUrl String? // Mock URL for published posts
+  
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([postId, platform])
+}
+
+model AnalyticsSnapshot {
+  id          String   @id @default(cuid())
+  businessId  String
+  date        DateTime // Date for this snapshot
+  platform    String   // 'instagram', 'facebook', 'whatsapp', 'overall'
+  
+  // Metrics
+  totalPosts     Int @default(0)
+  totalImpressions Int @default(0)
+  totalLikes     Int @default(0)
+  totalComments  Int @default(0)
+  totalClicks    Int @default(0)
+  followers      Int @default(0)
+  engagement     Float @default(0) // Engagement rate percentage
+  
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([businessId, date, platform])
+}
+
+model AdCampaign {
+  id          String   @id @default(cuid())
+  postId      String
+  businessId  String
+  platform    String   // 'instagram', 'facebook', 'whatsapp'
+  
+  // Campaign settings
+  budget      Float    // Daily budget in USD
+  duration    Int      // Campaign duration in days
+  status      String   @default("active") // 'active', 'paused', 'completed'
+  
+  // Targeting
+  location    String?  // Target location
+  interests   String   // JSON array of interest keywords
+  ageRange    String?  // Age range (e.g., "25-45")
+  
+  // Performance (mock data)
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  spent       Float    @default(0)
+  
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([postId, platform])
+}

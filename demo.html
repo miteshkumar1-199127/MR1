@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMB Social Assistant - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-gray-900">SMB Social Assistant</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="showPage('home')" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Home</button>
+                    <button onclick="showPage('onboard')" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Onboard</button>
+                    <button onclick="showPage('dashboard')" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Dashboard</button>
+                    <button onclick="showPage('webhooks')" class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">Webhooks</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Page -->
+    <div id="home-page" class="page">
+        <main class="min-h-screen gradient-bg">
+            <!-- Hero Section -->
+            <div class="relative overflow-hidden">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+                    <div class="text-center">
+                        <h1 class="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+                            SMB Social Assistant
+                        </h1>
+                        <p class="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto">
+                            Your AI-powered social media management platform. Create, schedule, and promote content across all platforms with ease.
+                        </p>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                            <button onclick="showPage('onboard')" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-lg text-lg font-semibold transition-colors">
+                                🚀 Get Started - Register Business
+                            </button>
+                            <button onclick="showPage('dashboard')" class="bg-white hover:bg-gray-50 text-blue-600 px-8 py-4 rounded-lg text-lg font-semibold border-2 border-blue-600 transition-colors">
+                                📊 View Dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-4">Complete Social Media Solution</h2>
+                    <p class="text-lg text-gray-600">Everything you need to grow your business on social media</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer">
+                        <div class="text-3xl mb-4">💡</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">AI Content Ideas</h3>
+                        <p class="text-gray-600 mb-4">Generate engaging content ideas tailored to your business and audience.</p>
+                        <span class="text-blue-600 font-medium">Generate Ideas →</span>
+                    </div>
+
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer">
+                        <div class="text-3xl mb-4">✍️</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Compose Posts</h3>
+                        <p class="text-gray-600 mb-4">Create and edit posts with AI assistance for multiple platforms.</p>
+                        <span class="text-blue-600 font-medium">Create Post →</span>
+                    </div>
+
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer">
+                        <div class="text-3xl mb-4">📅</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Smart Scheduling</h3>
+                        <p class="text-gray-600 mb-4">Schedule posts across platforms with automatic publishing and mock URLs.</p>
+                        <span class="text-blue-600 font-medium">Schedule Posts →</span>
+                    </div>
+
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer">
+                        <div class="text-3xl mb-4">📊</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Analytics & Insights</h3>
+                        <p class="text-gray-600 mb-4">Track performance with realistic mock analytics and engagement metrics.</p>
+                        <span class="text-blue-600 font-medium">View Analytics →</span>
+                    </div>
+
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer">
+                        <div class="text-3xl mb-4">🎯</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Post Promotion</h3>
+                        <p class="text-gray-600 mb-4">Promote published posts with mock ad campaigns and targeting options.</p>
+                        <span class="text-blue-600 font-medium">Promote Posts →</span>
+                    </div>
+
+                    <div class="card-hover transition-all bg-white rounded-xl shadow-sm border border-gray-200 p-6 cursor-pointer" onclick="showPage('webhooks')">
+                        <div class="text-3xl mb-4">🔔</div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Real-time Events</h3>
+                        <p class="text-gray-600 mb-4">Monitor real-time webhook events for all platform activities.</p>
+                        <span class="text-blue-600 font-medium">View Webhooks →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Journey Section -->
+            <div class="bg-white py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl font-bold text-gray-900 mb-4">Complete User Journey</h2>
+                        <p class="text-lg text-gray-600">Follow these steps to get the most out of your social media assistant</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div class="text-center">
+                            <div class="bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">1️⃣</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">Register & Onboard</h3>
+                            <p class="text-gray-600 text-sm">Set up your business profile and preferences</p>
+                        </div>
+
+                        <div class="text-center">
+                            <div class="bg-green-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">2️⃣</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">Generate & Create</h3>
+                            <p class="text-gray-600 text-sm">Get AI ideas and compose engaging posts</p>
+                        </div>
+
+                        <div class="text-center">
+                            <div class="bg-yellow-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">3️⃣</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">Schedule & Publish</h3>
+                            <p class="text-gray-600 text-sm">Auto-publish with mock URLs and analytics</p>
+                        </div>
+
+                        <div class="text-center">
+                            <div class="bg-purple-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl">4️⃣</span>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">Analyze & Promote</h3>
+                            <p class="text-gray-600 text-sm">Track performance and run ad campaigns</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Onboarding Page -->
+    <div id="onboard-page" class="page hidden">
+        <div class="min-h-screen gradient-bg flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full p-8">
+                <!-- Progress Bar -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium text-gray-600">Step 1 of 4</span>
+                        <span class="text-sm text-gray-500">25% Complete</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 25%"></div>
+                    </div>
+                </div>
+
+                <!-- Step 1: Business Basics -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 mb-2">Welcome to SMB Social Assistant!</h2>
+                    <p class="text-gray-600 mb-6">Let's start by learning about your business.</p>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Business Name *</label>
+                            <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter your business name" value="Demo Fitness Studio">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Industry *</label>
+                            <select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Select your industry</option>
+                                <option value="Health & Wellness" selected>Health & Wellness</option>
+                                <option value="Restaurant/Food Service">Restaurant/Food Service</option>
+                                <option value="Retail/E-commerce">Retail/E-commerce</option>
+                                <option value="Professional Services">Professional Services</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Website (Optional)</label>
+                            <input type="url" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="https://your-website.com" value="https://demofitness.com">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-between mt-8">
+                    <button class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50" disabled>Previous</button>
+                    <button onclick="showPage('dashboard')" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-medium">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboard-page" class="page hidden">
+        <div class="p-6 space-y-6 bg-gray-50 min-h-screen">
+            <!-- Header -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Dashboard</h1>
+                    <p class="text-gray-600 mt-1">Welcome back! Here's what's happening with your social media.</p>
+                </div>
+                <button class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50">Refresh</button>
+            </div>
+
+            <!-- Main Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Ideas Widget -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">💡 Content Ideas</h2>
+                        <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">View All</button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <h3 class="font-medium text-gray-900 mb-1">Morning Workout Motivation</h3>
+                            <p class="text-sm text-gray-600 mb-2">Share energizing content to motivate your audience for morning workouts...</p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-1 rounded text-xs bg-pink-100 text-pink-800">instagram</span>
+                                <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">facebook</span>
+                            </div>
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <h3 class="font-medium text-gray-900 mb-1">Healthy Recipe Tips</h3>
+                            <p class="text-sm text-gray-600 mb-2">Share nutritious recipes that complement fitness goals...</p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-1 rounded text-xs bg-pink-100 text-pink-800">instagram</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Posts Widget -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">📝 Recent Posts</h2>
+                        <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">Create Post</button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-medium text-gray-900 truncate flex-1">Morning Workout Session</h3>
+                                <span class="px-2 py-1 rounded text-xs ml-2 bg-green-100 text-green-800">published</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">Join us for an energizing morning workout! 💪 #FitnessMotivation</p>
+                            <div class="flex justify-between items-center">
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="px-2 py-1 rounded text-xs bg-pink-100 text-pink-800">instagram</span>
+                                    <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">facebook</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-xs text-gray-500">1.2K views</div>
+                                    <button onclick="showPromoteModal()" class="text-xs px-2 py-1 h-6 border border-gray-300 rounded hover:bg-gray-50">Promote</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scheduler Widget -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">📅 Upcoming Posts</h2>
+                        <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">View Calendar</button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-medium text-gray-900 truncate flex-1">Nutrition Tips Tuesday</h3>
+                                <span class="px-2 py-1 rounded text-xs ml-2 bg-pink-100 text-pink-800">instagram</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600">Today at 2:00 PM</span>
+                                <span class="text-blue-600 font-medium">2h 30m</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Widget -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">📊 Analytics Summary</h2>
+                        <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">View Details</button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="text-center p-3 bg-blue-50 rounded-lg">
+                                <div class="text-2xl font-bold text-blue-600">12</div>
+                                <div class="text-sm text-blue-800">Total Posts</div>
+                            </div>
+                            <div class="text-center p-3 bg-green-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">15.2K</div>
+                                <div class="text-sm text-green-800">Impressions</div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="text-center p-3 bg-red-50 rounded-lg">
+                                <div class="text-2xl font-bold text-red-600">892</div>
+                                <div class="text-sm text-red-800">Likes</div>
+                            </div>
+                            <div class="text-center p-3 bg-purple-50 rounded-lg">
+                                <div class="text-2xl font-bold text-purple-600">5.8%</div>
+                                <div class="text-sm text-purple-800">Engagement</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 border border-blue-200">
+                <h3 class="text-lg font-semibold text-gray-900 mb-3">🚀 Quick Actions</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <button class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded">Create New Post</button>
+                    <button class="w-full border border-gray-300 hover:bg-gray-50 py-2 px-4 rounded">Get Content Ideas</button>
+                    <button class="w-full border border-gray-300 hover:bg-gray-50 py-2 px-4 rounded">Schedule Posts</button>
+                    <button class="w-full border border-gray-300 hover:bg-gray-50 py-2 px-4 rounded">View Analytics</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Webhooks Page -->
+    <div id="webhooks-page" class="page hidden">
+        <div class="p-6 space-y-6 bg-gray-50 min-h-screen">
+            <!-- Header -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Webhook Events</h1>
+                    <p class="text-gray-600 mt-1">Real-time events from your social media assistant</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded">🔄 Auto Refresh ON</button>
+                    <button class="px-4 py-2 border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-50">🧪 Test Webhook</button>
+                    <button class="px-4 py-2 border border-gray-300 rounded text-gray-700 bg-white hover:bg-gray-50">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                <div class="flex flex-wrap gap-2">
+                    <button class="px-3 py-1 bg-blue-600 text-white rounded text-sm">All Events</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">business.registered</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">post.published</button>
+                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">campaign.created</button>
+                </div>
+            </div>
+
+            <!-- Events List -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Recent Events (5)</h2>
+                </div>
+                
+                <div class="divide-y divide-gray-200">
+                    <div class="p-4 hover:bg-gray-50">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">post.published</span>
+                                    <span class="text-sm text-gray-500">2 minutes ago</span>
+                                </div>
+                                
+                                <div class="bg-gray-50 rounded-md p-3 mt-2">
+                                    <pre class="text-sm text-gray-700 whitespace-pre-wrap overflow-x-auto">{
+  "postId": "post_123",
+  "postTitle": "Morning Workout Session",
+  "platform": "instagram",
+  "publishedUrl": "https://mock.social/instagram/post_123",
+  "analytics": {
+    "impressions": 1250,
+    "likes": 89,
+    "comments": 12
+  }
+}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 hover:bg-gray-50">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-2 py-1 rounded text-xs font-medium bg-pink-100 text-pink-800">campaign.created</span>
+                                    <span class="text-sm text-gray-500">5 minutes ago</span>
+                                </div>
+                                
+                                <div class="bg-gray-50 rounded-md p-3 mt-2">
+                                    <pre class="text-sm text-gray-700 whitespace-pre-wrap overflow-x-auto">{
+  "campaignId": "camp_456",
+  "postId": "post_123",
+  "budget": 50,
+  "duration": 7,
+  "estimatedReach": 12500,
+  "targetAudience": {
+    "locations": ["New York", "Los Angeles"],
+    "interests": ["fitness", "health"]
+  }
+}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 hover:bg-gray-50">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">business.registered</span>
+                                    <span class="text-sm text-gray-500">1 hour ago</span>
+                                </div>
+                                
+                                <div class="bg-gray-50 rounded-md p-3 mt-2">
+                                    <pre class="text-sm text-gray-700 whitespace-pre-wrap overflow-x-auto">{
+  "businessId": "biz_789",
+  "name": "Demo Fitness Studio",
+  "industry": "Health & Wellness",
+  "timestamp": "2025-10-03T12:00:00Z"
+}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Event Types Info -->
+            <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                <h3 class="text-sm font-medium text-blue-900 mb-2">📡 Webhook Event Types</h3>
+                <div class="text-sm text-blue-800 space-y-1">
+                    <p><strong>business.registered:</strong> New business profile created</p>
+                    <p><strong>post.created:</strong> New post created</p>
+                    <p><strong>post.scheduled:</strong> Post scheduled for publishing</p>
+                    <p><strong>post.published:</strong> Post automatically published with mock URLs</p>
+                    <p><strong>campaign.created:</strong> New ad campaign created</p>
+                    <p><strong>analytics.generated:</strong> Analytics data generated</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promote Post Modal -->
+    <div id="promote-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Promote Post</h2>
+                    <button onclick="hidePromoteModal()" class="text-gray-400 hover:text-gray-600">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Post Preview -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-900 mb-2">Morning Workout Session</h3>
+                        <p class="text-sm text-gray-600">Join us for an energizing morning workout! 💪 #FitnessMotivation</p>
+                        <div class="flex gap-2 mt-2">
+                            <span class="px-2 py-1 rounded text-xs bg-pink-100 text-pink-800">instagram</span>
+                            <span class="px-2 py-1 rounded text-xs bg-blue-100 text-blue-800">facebook</span>
+                        </div>
+                    </div>
+
+                    <!-- Budget Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">Campaign Budget</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button class="p-3 border-2 border-blue-600 bg-blue-50 rounded-lg text-center">
+                                <div class="font-semibold text-blue-600">$25</div>
+                                <div class="text-xs text-blue-600">7 days</div>
+                            </button>
+                            <button class="p-3 border border-gray-300 rounded-lg text-center hover:border-blue-600">
+                                <div class="font-semibold">$50</div>
+                                <div class="text-xs text-gray-500">7 days</div>
+                            </button>
+                            <button class="p-3 border border-gray-300 rounded-lg text-center hover:border-blue-600">
+                                <div class="font-semibold">$100</div>
+                                <div class="text-xs text-gray-500">7 days</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Targeting -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">Target Locations</label>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">New York</span>
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">Los Angeles</span>
+                            <button class="px-3 py-1 border border-gray-300 rounded-full text-sm hover:bg-gray-50">+ Add Location</button>
+                        </div>
+                    </div>
+
+                    <!-- Campaign Summary -->
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h4 class="font-medium text-blue-900 mb-2">Campaign Summary</h4>
+                        <div class="space-y-1 text-sm text-blue-800">
+                            <div class="flex justify-between">
+                                <span>Budget:</span>
+                                <span>$25.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Duration:</span>
+                                <span>7 days</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Estimated Reach:</span>
+                                <span>6,250 people</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Estimated Clicks:</span>
+                                <span>188 clicks</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex gap-3">
+                        <button onclick="hidePromoteModal()" class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Cancel</button>
+                        <button onclick="createCampaign()" class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md">Create Campaign</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Page navigation
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId + '-page').classList.remove('hidden');
+        }
+
+        // Modal functions
+        function showPromoteModal() {
+            document.getElementById('promote-modal').classList.remove('hidden');
+        }
+
+        function hidePromoteModal() {
+            document.getElementById('promote-modal').classList.add('hidden');
+        }
+
+        function createCampaign() {
+            alert('🎉 Campaign Created Successfully!\n\nYour ad campaign is now running with:\n• Budget: $25\n• Duration: 7 days\n• Estimated Reach: 6,250 people\n• Mock Campaign ID: camp_demo_123');
+            hidePromoteModal();
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            showPage('home');
+        });
+    </script>
+</body>
+</html>
