@@ -3,12 +3,13 @@ import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
-// Helper function to get current time context
+// Helper function to get current time context with trending topics and events
 function getTimeContext() {
   const now = new Date()
   const hour = now.getHours()
   const day = now.getDay() // 0 = Sunday, 1 = Monday, etc.
   const month = now.getMonth() // 0 = January, 1 = February, etc.
+  const date = now.getDate()
   
   let timeOfDay = 'morning'
   if (hour >= 12 && hour < 17) timeOfDay = 'afternoon'
@@ -18,49 +19,351 @@ function getTimeContext() {
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
                      'July', 'August', 'September', 'October', 'November', 'December']
   
+  // Get current trending topics and events
+  const trendingTopics = getCurrentTrendingTopics(month, date)
+  const upcomingEvents = getUpcomingEvents(month, date)
+  const seasonalContext = getSeasonalContext(month)
+  
   return {
     timeOfDay,
     dayName: dayNames[day],
     monthName: monthNames[month],
+    date,
     isWeekend: day === 0 || day === 6,
-    isHoliday: false // Could be enhanced with holiday detection
+    trendingTopics,
+    upcomingEvents,
+    seasonalContext,
+    isHoliday: checkIfHoliday(month, date)
   }
+}
+
+// Get current trending topics based on the month and current affairs
+function getCurrentTrendingTopics(month: number, date: number) {
+  const currentYear = new Date().getFullYear()
+  const topics = []
+  
+  // October 2025 specific trends
+  if (month === 9) { // October (0-indexed)
+    topics.push(
+      { topic: 'Sustainability', hashtags: ['#Sustainability', '#EcoFriendly', '#GreenBusiness'], relevance: 'high' },
+      { topic: 'Digital Transformation', hashtags: ['#DigitalTransformation', '#AI', '#Innovation'], relevance: 'high' },
+      { topic: 'Remote Work Culture', hashtags: ['#RemoteWork', '#WorkLifeBalance', '#FutureOfWork'], relevance: 'medium' },
+      { topic: 'Mental Health Awareness', hashtags: ['#MentalHealthAwareness', '#Wellness', '#SelfCare'], relevance: 'high' },
+      { topic: 'Small Business Support', hashtags: ['#SmallBusiness', '#LocalBusiness', '#SupportLocal'], relevance: 'high' }
+    )
+  }
+  
+  // Add more months as needed
+  // November trends
+  if (month === 10) {
+    topics.push(
+      { topic: 'Holiday Shopping', hashtags: ['#HolidayShopping', '#BlackFriday', '#SmallBusinessSaturday'], relevance: 'high' },
+      { topic: 'Gratitude', hashtags: ['#Gratitude', '#Thankful', '#Thanksgiving'], relevance: 'high' },
+      { topic: 'Year-End Planning', hashtags: ['#YearEndPlanning', '#Goals2026', '#Reflection'], relevance: 'medium' }
+    )
+  }
+  
+  // December trends
+  if (month === 11) {
+    topics.push(
+      { topic: 'Holiday Celebrations', hashtags: ['#HolidaySpirit', '#Christmas', '#NewYear'], relevance: 'high' },
+      { topic: 'Gift Giving', hashtags: ['#GiftIdeas', '#HolidayGifts', '#LocalGifts'], relevance: 'high' },
+      { topic: 'Year in Review', hashtags: ['#2025Recap', '#YearInReview', '#Achievements'], relevance: 'medium' }
+    )
+  }
+  
+  return topics
+}
+
+// Get upcoming festivals, sports events, and holidays
+function getUpcomingEvents(month: number, date: number) {
+  const events = []
+  
+  // October 2025 events
+  if (month === 9) {
+    events.push(
+      { name: 'World Mental Health Day', date: '10/10', type: 'awareness', hashtags: ['#WorldMentalHealthDay', '#MentalHealthMatters'] },
+      { name: 'Halloween', date: '10/31', type: 'holiday', hashtags: ['#Halloween', '#SpookySeason', '#TrickOrTreat'] },
+      { name: 'Breast Cancer Awareness Month', date: 'All October', type: 'awareness', hashtags: ['#BreastCancerAwareness', '#PinkOctober'] },
+      { name: 'Small Business Month', date: 'All October', type: 'business', hashtags: ['#SmallBusinessMonth', '#SupportSmallBusiness'] }
+    )
+  }
+  
+  // November 2025 events
+  if (month === 10) {
+    events.push(
+      { name: 'Black Friday', date: '11/29', type: 'shopping', hashtags: ['#BlackFriday', '#BlackFridayDeals', '#Shopping'] },
+      { name: 'Small Business Saturday', date: '11/30', type: 'business', hashtags: ['#SmallBusinessSaturday', '#ShopSmall', '#SupportLocal'] },
+      { name: 'Thanksgiving', date: '11/28', type: 'holiday', hashtags: ['#Thanksgiving', '#Grateful', '#ThankfulThursday'] },
+      { name: 'Movember', date: 'All November', type: 'awareness', hashtags: ['#Movember', '#MensHealth', '#MustacheForACause'] }
+    )
+  }
+  
+  // December 2025 events
+  if (month === 11) {
+    events.push(
+      { name: 'Christmas', date: '12/25', type: 'holiday', hashtags: ['#Christmas', '#ChristmasSpirit', '#HolidayJoy'] },
+      { name: 'New Year\'s Eve', date: '12/31', type: 'holiday', hashtags: ['#NewYearsEve', '#2026Goals', '#NewBeginnings'] },
+      { name: 'Hanukkah', date: '12/25-1/2', type: 'holiday', hashtags: ['#Hanukkah', '#FestivalOfLights', '#HanukkahCelebration'] },
+      { name: 'Kwanzaa', date: '12/26-1/1', type: 'holiday', hashtags: ['#Kwanzaa', '#Unity', '#Heritage'] }
+    )
+  }
+  
+  return events
+}
+
+// Get seasonal context for better content personalization
+function getSeasonalContext(month: number) {
+  if (month >= 2 && month <= 4) { // March-May
+    return {
+      season: 'Spring',
+      themes: ['renewal', 'growth', 'fresh starts', 'blooming'],
+      colors: ['green', 'pink', 'yellow', 'light blue'],
+      activities: ['spring cleaning', 'gardening', 'outdoor activities', 'fresh menu items']
+    }
+  } else if (month >= 5 && month <= 7) { // June-August
+    return {
+      season: 'Summer',
+      themes: ['vacation', 'relaxation', 'outdoor fun', 'sunshine'],
+      colors: ['bright yellow', 'orange', 'turquoise', 'coral'],
+      activities: ['beach trips', 'BBQs', 'summer sales', 'outdoor dining']
+    }
+  } else if (month >= 8 && month <= 10) { // September-November
+    return {
+      season: 'Fall',
+      themes: ['harvest', 'cozy', 'back to school', 'preparation'],
+      colors: ['orange', 'red', 'brown', 'gold'],
+      activities: ['pumpkin spice', 'fall fashion', 'comfort food', 'holiday prep']
+    }
+  } else { // December-February
+    return {
+      season: 'Winter',
+      themes: ['warmth', 'comfort', 'celebration', 'reflection'],
+      colors: ['deep red', 'green', 'gold', 'silver'],
+      activities: ['holiday shopping', 'cozy indoors', 'comfort food', 'new year planning']
+    }
+  }
+}
+
+// Check if current date is a holiday
+function checkIfHoliday(month: number, date: number) {
+  const holidays = [
+    { month: 0, date: 1, name: 'New Year\'s Day' },
+    { month: 1, date: 14, name: 'Valentine\'s Day' },
+    { month: 2, date: 17, name: 'St. Patrick\'s Day' },
+    { month: 3, date: 22, name: 'Earth Day' },
+    { month: 4, date: 11, name: 'Mother\'s Day' }, // Second Sunday in May (approximate)
+    { month: 5, date: 15, name: 'Father\'s Day' }, // Third Sunday in June (approximate)
+    { month: 6, date: 4, name: 'Independence Day' },
+    { month: 8, date: 2, name: 'Labor Day' }, // First Monday in September (approximate)
+    { month: 9, date: 31, name: 'Halloween' },
+    { month: 10, date: 28, name: 'Thanksgiving' }, // Fourth Thursday in November (approximate)
+    { month: 11, date: 25, name: 'Christmas' }
+  ]
+  
+  const holiday = holidays.find(h => h.month === month && h.date === date)
+  return holiday ? holiday.name : false
+}
+
+// Enhanced customer cohort analysis
+function analyzeCustomerCohort(business: any) {
+  const cohort = {
+    demographics: extractDemographics(business.targetAudience),
+    psychographics: extractPsychographics(business),
+    businessContext: extractBusinessContext(business),
+    contentPreferences: extractContentPreferences(business),
+    engagementStyle: determineEngagementStyle(business)
+  }
+  
+  return cohort
+}
+
+function extractDemographics(targetAudience: string) {
+  const demographics = {
+    ageRange: 'general',
+    profession: 'general',
+    lifestyle: 'general',
+    location: 'general'
+  }
+  
+  const text = targetAudience.toLowerCase()
+  
+  // Age detection
+  if (text.includes('teen') || text.includes('young') || text.includes('18-25') || text.includes('gen z')) {
+    demographics.ageRange = 'young_adults'
+  } else if (text.includes('millennial') || text.includes('25-40') || text.includes('30s')) {
+    demographics.ageRange = 'millennials'
+  } else if (text.includes('middle-aged') || text.includes('40-60') || text.includes('gen x')) {
+    demographics.ageRange = 'middle_aged'
+  } else if (text.includes('senior') || text.includes('60+') || text.includes('boomer')) {
+    demographics.ageRange = 'seniors'
+  }
+  
+  // Profession detection
+  if (text.includes('professional') || text.includes('executive') || text.includes('manager')) {
+    demographics.profession = 'professionals'
+  } else if (text.includes('student') || text.includes('college')) {
+    demographics.profession = 'students'
+  } else if (text.includes('parent') || text.includes('family')) {
+    demographics.profession = 'parents'
+  } else if (text.includes('entrepreneur') || text.includes('business owner')) {
+    demographics.profession = 'entrepreneurs'
+  }
+  
+  return demographics
+}
+
+function extractPsychographics(business: any) {
+  const psychographics = {
+    values: [] as string[],
+    interests: [] as string[],
+    painPoints: [] as string[],
+    motivations: [] as string[]
+  }
+  
+  const description = business.description?.toLowerCase() || ''
+  const targetAudience = business.targetAudience?.toLowerCase() || ''
+  const challenges = business.mainChallenges || []
+  
+  // Extract values
+  if (description.includes('quality') || description.includes('premium')) {
+    psychographics.values.push('quality')
+  }
+  if (description.includes('sustainable') || description.includes('eco')) {
+    psychographics.values.push('sustainability')
+  }
+  if (description.includes('convenient') || description.includes('fast')) {
+    psychographics.values.push('convenience')
+  }
+  if (description.includes('affordable') || description.includes('budget')) {
+    psychographics.values.push('value')
+  }
+  
+  // Extract interests based on industry and description
+  if (business.industry?.toLowerCase().includes('fitness') || description.includes('health')) {
+    psychographics.interests.push('health', 'fitness', 'wellness')
+  }
+  if (business.industry?.toLowerCase().includes('food') || description.includes('food')) {
+    psychographics.interests.push('food', 'dining', 'cooking')
+  }
+  if (business.industry?.toLowerCase().includes('technology')) {
+    psychographics.interests.push('technology', 'innovation', 'digital')
+  }
+  
+  return psychographics
+}
+
+function extractBusinessContext(business: any) {
+  return {
+    size: business.businessSize || 'unknown',
+    budget: business.budgetRange || 'unknown',
+    timeCommitment: business.timeCommitment || 'unknown',
+    socialPresence: business.currentSocialPresence || [],
+    goals: business.socialGoals || [],
+    contentTypes: business.contentTypes || []
+  }
+}
+
+function extractContentPreferences(business: any) {
+  const preferences = {
+    tone: 'professional',
+    style: 'informative',
+    frequency: 'moderate',
+    formats: []
+  }
+  
+  const contentTypes = business.contentTypes || []
+  const industry = business.industry?.toLowerCase() || ''
+  
+  // Determine tone based on industry and target audience
+  if (industry.includes('beauty') || industry.includes('fashion') || industry.includes('lifestyle')) {
+    preferences.tone = 'trendy'
+  } else if (industry.includes('fitness') || industry.includes('wellness')) {
+    preferences.tone = 'motivational'
+  } else if (industry.includes('food') || industry.includes('restaurant')) {
+    preferences.tone = 'friendly'
+  } else if (industry.includes('technology') || industry.includes('professional')) {
+    preferences.tone = 'professional'
+  }
+  
+  // Determine style based on content preferences
+  if (contentTypes.includes('Educational content')) {
+    preferences.style = 'educational'
+  } else if (contentTypes.includes('Behind-the-scenes')) {
+    preferences.style = 'authentic'
+  } else if (contentTypes.includes('Promotional offers')) {
+    preferences.style = 'promotional'
+  }
+  
+  return preferences
+}
+
+function determineEngagementStyle(business: any) {
+  const goals = business.socialGoals || []
+  const challenges = business.mainChallenges || []
+  
+  let style = 'balanced'
+  
+  if (goals.includes('Build community')) {
+    style = 'community_focused'
+  } else if (goals.includes('Generate leads') || goals.includes('Boost sales')) {
+    style = 'conversion_focused'
+  } else if (goals.includes('Increase brand awareness')) {
+    style = 'awareness_focused'
+  }
+  
+  return style
 }
 
 // Helper function to generate personalized content based on catalogue
 function generatePersonalizedIdeas(business: any, catalogueItems: any[], timeContext: any) {
   const ideas = []
+  const cohort = analyzeCustomerCohort(business)
+  
+  // Generate trending topic content
+  const trendingIdea = generateTrendingContent(business, catalogueItems, timeContext, cohort)
+  if (trendingIdea) ideas.push(trendingIdea)
+  
+  // Generate event-based content
+  const eventIdea = generateEventBasedContent(business, catalogueItems, timeContext, cohort)
+  if (eventIdea) ideas.push(eventIdea)
   
   if (catalogueItems.length > 0) {
-    // Product/Service spotlight ideas
+    // Product/Service spotlight with cohort personalization
     const randomItem = catalogueItems[Math.floor(Math.random() * catalogueItems.length)]
+    const cohortMessage = getCohortPersonalizedMessage(cohort, randomItem)
+    
     ideas.push({
       title: `${timeContext.dayName} Spotlight: ${randomItem.name}`,
-      caption: `✨ ${timeContext.dayName} spotlight on our ${randomItem.name}! ${randomItem.description || 'One of our most popular offerings.'} ${randomItem.price ? `Starting at $${randomItem.price}` : ''} Perfect for your ${timeContext.timeOfDay}! What questions do you have about this ${randomItem.category || 'offering'}?`,
+      caption: `✨ ${timeContext.dayName} spotlight on our ${randomItem.name}! ${randomItem.description || 'One of our most popular offerings.'} ${randomItem.price ? `Starting at $${randomItem.price}` : ''} ${cohortMessage} What questions do you have about this ${randomItem.category || 'offering'}?`,
       hashtags: `#${timeContext.dayName}Spotlight #${randomItem.name.replace(/\s+/g, '')} #${randomItem.category || 'Featured'} #${business.industry.replace(/\s+/g, '')} #Quality #${timeContext.timeOfDay}Vibes #CustomerFavorite #Local #SmallBusiness #Featured`
     })
     
-    // Behind the scenes with products
+    // Behind the scenes with seasonal context
+    const seasonalContext = timeContext.seasonalContext
     ideas.push({
       title: `Behind the Scenes: Creating ${randomItem.name}`,
-      caption: `👀 Ever wondered how we create our ${randomItem.name}? Here's a peek behind the scenes! ${randomItem.description || 'Each one is crafted with care and attention to detail.'} Our team puts passion into every ${randomItem.category || 'product'} we make. What would you like to see more of?`,
-      hashtags: `#BehindTheScenes #${randomItem.name.replace(/\s+/g, '')} #Craftsmanship #Process #TeamWork #Quality #${business.industry.replace(/\s+/g, '')} #Passion #MadeWithLove #SmallBusiness`
+      caption: `👀 Ever wondered how we create our ${randomItem.name}? Here's a peek behind the scenes! ${randomItem.description || 'Each one is crafted with care and attention to detail.'} This ${seasonalContext.season.toLowerCase()}, we're especially focused on ${seasonalContext.themes[0]} in everything we do. What would you like to see more of?`,
+      hashtags: `#BehindTheScenes #${randomItem.name.replace(/\s+/g, '')} #Craftsmanship #Process #TeamWork #Quality #${business.industry.replace(/\s+/g, '')} #Passion #MadeWithLove #SmallBusiness #${seasonalContext.season}`
     })
     
-    // Customer testimonial template
+    // Customer testimonial with demographic targeting
     const testimonialItem = catalogueItems[Math.floor(Math.random() * catalogueItems.length)]
+    const demographicContext = getDemographicContext(cohort.demographics)
+    
     ideas.push({
       title: `Customer Love: ${testimonialItem.name}`,
-      caption: `❤️ "Just tried the ${testimonialItem.name} and it exceeded my expectations! ${testimonialItem.description || 'Absolutely amazing quality.'}" - Happy Customer. Stories like this make our ${timeContext.timeOfDay} brighter! Share your experience with us! 🌟`,
+      caption: `❤️ "Just tried the ${testimonialItem.name} and it exceeded my expectations! ${testimonialItem.description || 'Absolutely amazing quality.'}" - ${demographicContext.customerType}. Stories like this make our ${timeContext.timeOfDay} brighter! ${demographicContext.callToAction} 🌟`,
       hashtags: `#CustomerLove #${testimonialItem.name.replace(/\s+/g, '')} #Testimonial #HappyCustomers #Quality #${business.industry.replace(/\s+/g, '')} #Reviews #Satisfaction #Community #ThankYou`
     })
   }
   
-  // Time-based contextual ideas
+  // Time-based contextual ideas with cohort personalization
   if (timeContext.timeOfDay === 'morning') {
+    const morningMessage = getMorningMessage(cohort, timeContext)
     ideas.push({
       title: `Good Morning from ${business.name}!`,
-      caption: `☀️ Good morning! Starting your ${timeContext.dayName} right with ${business.description.split('.')[0]}. ${timeContext.isWeekend ? 'Hope you\'re enjoying your weekend!' : 'Ready to make this week amazing!'} What are your plans for today?`,
+      caption: `☀️ Good morning! ${morningMessage} ${business.description.split('.')[0]}. ${timeContext.isWeekend ? 'Hope you\'re enjoying your weekend!' : 'Ready to make this week amazing!'} What are your plans for today?`,
       hashtags: `#GoodMorning #${timeContext.dayName}Vibes #${business.industry.replace(/\s+/g, '')} #NewDay #Motivation #Community #${business.name.replace(/\s+/g, '')} #LocalBusiness #StartYourDay #Positive`
     })
   } else if (timeContext.timeOfDay === 'evening') {
@@ -76,6 +379,199 @@ function generatePersonalizedIdeas(business: any, catalogueItems: any[], timeCon
   if (seasonalIdea) ideas.push(seasonalIdea)
   
   return ideas
+}
+
+// Generate content based on trending topics
+function generateTrendingContent(business: any, catalogueItems: any[], timeContext: any, cohort: any) {
+  const relevantTopics = timeContext.trendingTopics.filter((topic: any) => topic.relevance === 'high')
+  if (relevantTopics.length === 0) return null
+  
+  const topic = relevantTopics[Math.floor(Math.random() * relevantTopics.length)]
+  const industryConnection = getIndustryTopicConnection(business.industry, topic.topic)
+  
+  if (!industryConnection) return null
+  
+  const productConnection = catalogueItems.length > 0 ? 
+    `Our ${catalogueItems[0].name} ${industryConnection.productContext}` : 
+    `We ${industryConnection.businessContext}`
+  
+  return {
+    title: `Trending Now: ${topic.topic} & Your Business`,
+    caption: `🔥 ${topic.topic} is trending, and here's how it connects to what we do! ${productConnection} ${industryConnection.callToAction} What's your take on this trend?`,
+    hashtags: `${topic.hashtags.join(' ')} #${business.industry.replace(/\s+/g, '')} #TrendingNow #Innovation #Community #${business.name.replace(/\s+/g, '')}`
+  }
+}
+
+// Generate content based on upcoming events
+function generateEventBasedContent(business: any, catalogueItems: any[], timeContext: any, cohort: any) {
+  if (timeContext.upcomingEvents.length === 0) return null
+  
+  const event = timeContext.upcomingEvents[Math.floor(Math.random() * timeContext.upcomingEvents.length)]
+  const eventConnection = getEventBusinessConnection(business.industry, event, catalogueItems)
+  
+  if (!eventConnection) return null
+  
+  return {
+    title: `${event.name} Special`,
+    caption: `${eventConnection.emoji} ${event.name} is ${eventConnection.timing}! ${eventConnection.message} ${eventConnection.offer} ${eventConnection.callToAction}`,
+    hashtags: `${event.hashtags.join(' ')} #${business.industry.replace(/\s+/g, '')} #SpecialEvent #Community #${business.name.replace(/\s+/g, '')}`
+  }
+}
+
+// Get industry-topic connections
+function getIndustryTopicConnection(industry: string, topic: string) {
+  const connections: any = {
+    'Sustainability': {
+      'Restaurant/Food Service': {
+        productContext: 'is made with locally-sourced, sustainable ingredients',
+        businessContext: 'prioritize eco-friendly practices in our kitchen',
+        callToAction: 'Join us in supporting sustainable dining!'
+      },
+      'Retail/E-commerce': {
+        productContext: 'is crafted from sustainable materials',
+        businessContext: 'are committed to eco-friendly fashion',
+        callToAction: 'Shop sustainably with us!'
+      },
+      'default': {
+        productContext: 'supports sustainable practices',
+        businessContext: 'believe in sustainable business practices',
+        callToAction: 'Let\'s build a sustainable future together!'
+      }
+    },
+    'Digital Transformation': {
+      'Technology': {
+        productContext: 'leverages cutting-edge digital solutions',
+        businessContext: 'are at the forefront of digital innovation',
+        callToAction: 'Ready to transform your digital presence?'
+      },
+      'Professional Services': {
+        productContext: 'incorporates the latest digital tools',
+        businessContext: 'help businesses navigate digital transformation',
+        callToAction: 'Let\'s digitize your business processes!'
+      },
+      'default': {
+        productContext: 'benefits from digital innovation',
+        businessContext: 'embrace digital transformation',
+        callToAction: 'Join us in the digital revolution!'
+      }
+    }
+  }
+  
+  const topicConnections = connections[topic]
+  if (!topicConnections) return null
+  
+  return topicConnections[industry] || topicConnections['default']
+}
+
+// Get event-business connections
+function getEventBusinessConnection(industry: string, event: any, catalogueItems: any[]) {
+  const eventConnections: any = {
+    'Halloween': {
+      'Restaurant/Food Service': {
+        emoji: '🎃',
+        timing: 'coming up',
+        message: 'Get ready for spooky flavors and Halloween specials!',
+        offer: catalogueItems.length > 0 ? `Try our special Halloween twist on ${catalogueItems[0].name}!` : 'Check out our Halloween menu!',
+        callToAction: 'What\'s your favorite Halloween treat?'
+      },
+      'Retail/E-commerce': {
+        emoji: '👻',
+        timing: 'approaching fast',
+        message: 'Time to get your Halloween look ready!',
+        offer: catalogueItems.length > 0 ? `Our ${catalogueItems[0].name} is perfect for your Halloween style!` : 'Shop our Halloween collection!',
+        callToAction: 'What\'s your Halloween costume this year?'
+      },
+      'default': {
+        emoji: '🎃',
+        timing: 'just around the corner',
+        message: 'We\'re getting into the Halloween spirit!',
+        offer: 'Special Halloween promotions coming soon!',
+        callToAction: 'How are you celebrating Halloween?'
+      }
+    },
+    'Black Friday': {
+      'Retail/E-commerce': {
+        emoji: '🛍️',
+        timing: 'almost here',
+        message: 'The biggest shopping day of the year is coming!',
+        offer: catalogueItems.length > 0 ? `Get ready for amazing deals on ${catalogueItems[0].name} and more!` : 'Incredible deals coming your way!',
+        callToAction: 'What\'s on your Black Friday wishlist?'
+      },
+      'default': {
+        emoji: '💰',
+        timing: 'approaching',
+        message: 'Black Friday deals are coming!',
+        offer: 'Stay tuned for special offers!',
+        callToAction: 'What deals are you most excited about?'
+      }
+    }
+  }
+  
+  const eventConnection = eventConnections[event.name]
+  if (!eventConnection) return null
+  
+  return eventConnection[industry] || eventConnection['default']
+}
+
+// Get cohort-personalized messages
+function getCohortPersonalizedMessage(cohort: any, item: any) {
+  const demographics = cohort.demographics
+  const preferences = cohort.contentPreferences
+  
+  if (demographics.ageRange === 'young_adults') {
+    return `Perfect for your busy lifestyle!`
+  } else if (demographics.ageRange === 'millennials') {
+    return `Great for balancing work and personal time!`
+  } else if (demographics.profession === 'professionals') {
+    return `Ideal for the professional who values quality!`
+  } else if (demographics.profession === 'parents') {
+    return `Family-friendly and convenient!`
+  }
+  
+  return `Perfect for your ${cohort.contentPreferences.tone} lifestyle!`
+}
+
+// Get demographic context for testimonials
+function getDemographicContext(demographics: any) {
+  const contexts = {
+    'young_adults': {
+      customerType: 'Sarah, 24',
+      callToAction: 'Tag a friend who needs to try this!'
+    },
+    'millennials': {
+      customerType: 'Mike, 32',
+      callToAction: 'Share your experience with us!'
+    },
+    'professionals': {
+      customerType: 'Jennifer, Executive',
+      callToAction: 'What\'s your professional recommendation?'
+    },
+    'parents': {
+      customerType: 'Lisa, Mom of 2',
+      callToAction: 'Perfect for busy families like yours!'
+    },
+    'default': {
+      customerType: 'Happy Customer',
+      callToAction: 'Share your experience with us!'
+    }
+  }
+  
+  return contexts[demographics.ageRange as keyof typeof contexts] || contexts.default
+}
+
+// Get morning messages based on cohort
+function getMorningMessage(cohort: any, timeContext: any) {
+  const demographics = cohort.demographics
+  
+  if (demographics.profession === 'professionals') {
+    return `Starting your ${timeContext.dayName} with productivity in mind?`
+  } else if (demographics.profession === 'parents') {
+    return `Getting the family ready for another great ${timeContext.dayName}?`
+  } else if (demographics.ageRange === 'young_adults') {
+    return `Ready to make this ${timeContext.dayName} amazing?`
+  }
+  
+  return `Starting your ${timeContext.dayName} right with`
 }
 
 // Helper function to generate seasonal content
