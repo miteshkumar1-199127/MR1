@@ -15,11 +15,17 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
-    "replit": "npm run dev",
+    "replit": "npm run dev:safe",
+    "replit:setup": "npm install && npm run db:generate && npm run db:push",
+    "replit:build": "npm run build && npm run start",
+    "replit:reset": "rm -f dev.db && npm run db:push",
     "setup": "npx prisma generate && npx prisma db push",
     "optimize": "npm run build && npm run start:prod",
     "clean": "rm -rf .next && rm -rf node_modules/.cache",
-    "predev": "npm run db:generate"
+    "clean:all": "rm -rf .next && rm -rf node_modules && rm -f dev.db",
+    "test:replit": "node test-replit-compatibility.js",
+    "predev": "npm run db:generate",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@next-auth/prisma-adapter": "^1.0.7",

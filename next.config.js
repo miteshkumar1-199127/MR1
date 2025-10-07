@@ -3,17 +3,22 @@ const nextConfig = {
   // Performance optimizations
   swcMinify: true,
   
-  // Optimize development experience
+  // Replit-specific optimizations
+  experimental: {
+    outputFileTracingRoot: process.cwd(),
+  },
+  
+  // Optimize development experience for both Windows and Replit
   webpack: (config, { dev, isServer }) => {
     if (dev && !isServer) {
-      // Reduce file watching overhead and prevent EPERM errors on Windows
+      // File watching optimizations for both Windows and Replit
       config.watchOptions = {
         poll: 1000,
         aggregateTimeout: 300,
         ignored: /node_modules/,
       }
       
-      // Windows-specific optimizations to prevent file locking issues
+      // Cross-platform optimizations
       config.snapshot = {
         managedPaths: [/^(.+?[\\/]node_modules[\\/])/],
         immutablePaths: [],
@@ -64,29 +69,17 @@ const nextConfig = {
     return config
   },
   
-  // Disable source maps in development for faster compilation
+  // Disable source maps for better performance on Replit
   productionBrowserSourceMaps: false,
   
-  // Enable experimental features for better performance
-  experimental: {
-    optimizeCss: true,
-    optimizePackageImports: ['@/components', '@/lib'],
-    turbo: {
-      rules: {
-        '*.svg': {
-          loaders: ['@svgr/webpack'],
-          as: '*.js',
-        },
-      },
-    },
-  },
-  
-  // Image optimization
+  // Image optimization (Replit-compatible)
   images: {
     formats: ['image/webp', 'image/avif'],
     minimumCacheTTL: 60,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    // Replit-specific: Allow external domains for images
+    domains: ['replit.com', 'replitusercontent.com'],
   },
 
   // Enable compression
@@ -96,7 +89,7 @@ const nextConfig = {
   generateEtags: false,
   poweredByHeader: false,
 
-  // Headers for better caching
+  // Replit-friendly headers
   async headers() {
     return [
       {
@@ -108,7 +101,7 @@ const nextConfig = {
           },
           {
             key: 'X-Frame-Options',
-            value: 'DENY',
+            value: 'SAMEORIGIN', // Changed from DENY to allow Replit embedding
           },
           {
             key: 'X-XSS-Protection',
@@ -135,6 +128,14 @@ const nextConfig = {
         ],
       },
     ]
+  },
+
+  // Replit deployment configuration
+  output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
+  
+  // Environment-specific configurations
+  env: {
+    CUSTOM_KEY: process.env.CUSTOM_KEY || 'default-value',
   },
 }
 

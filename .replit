@@ -1,4 +1,4 @@
-run = "npm run dev"
+run = "npm run dev:safe"
 entrypoint = "src/app/page.tsx"
 
 [nix]
@@ -15,6 +15,32 @@ pattern = "**/{*.js,*.jsx,*.ts,*.tsx,*.json}"
 [languages.javascript.languageServer]
 start = "typescript-language-server --stdio"
 
+[languages.typescript]
+pattern = "**/{*.ts,*.tsx}"
+
+[languages.typescript.languageServer]
+start = "typescript-language-server --stdio"
+
 [env]
 PATH = "/home/runner/$REPL_SLUG/.config/npm/node_global/bin:/home/runner/$REPL_SLUG/node_modules/.bin"
 npm_config_prefix = "/home/runner/$REPL_SLUG/.config/npm/node_global"
+DATABASE_URL = "file:./dev.db"
+NEXTAUTH_URL = "https://$REPL_SLUG.$REPL_OWNER.repl.co"
+NEXTAUTH_SECRET = "replit-development-secret-key-change-in-production"
+
+[packager]
+language = "nodejs"
+
+[packager.features]
+packageSearch = true
+guessImports = true
+enabledForHosting = false
+
+[unitTest]
+language = "nodejs"
+
+[debugger]
+support = true
+
+[gitHubImport]
+requiredFiles = [".replit", "package.json"]
