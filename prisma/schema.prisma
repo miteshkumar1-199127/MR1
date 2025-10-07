@@ -88,7 +88,10 @@ model CatalogueItem {
   description String?
   category    String?  // Product category
   price       Float?   // Optional price
-  imageUrl    String?  // Optional product image
+  imageUrl    String?  // Optional product image URL (for backward compatibility)
+  imageData   String?  // Base64 encoded image data for embedded images
+  imageName   String?  // Original filename of embedded image
+  imageType   String?  // MIME type of embedded image (e.g., 'image/jpeg', 'image/png')
   tags        String?  // JSON array of tags for better matching
   isActive    Boolean  @default(true)
   businessId  String
@@ -106,6 +109,13 @@ model Post {
   status      String    @default("draft") // 'draft', 'scheduled', 'published'
   scheduledAt DateTime?
   publishedAt DateTime?
+  
+  // Product image fields
+  productId     String?   // Reference to catalogue item
+  productImageData String? // Base64 encoded product image
+  productImageUrl  String? // URL to product image
+  productImageType String? // MIME type of product image
+  productImageName String? // Original filename of product image
   
   // Analytics fields
   impressions Int       @default(0)

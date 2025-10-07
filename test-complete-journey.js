@@ -61,7 +61,7 @@ const testCompleteUserJourney = async () => {
     console.log(`   Generated ${ideasData.ideas.length} ideas:`)
     ideasData.ideas.forEach((idea, index) => {
       console.log(`   ${index + 1}. ${idea.title}`)
-      console.log(`      Platforms: ${idea.platforms.join(', ')}`)
+      console.log(`      Platforms: ${Array.isArray(idea.platforms) ? idea.platforms.join(', ') : 'Not specified'}`)
     })
 
     console.log('\n' + '=' .repeat(60))

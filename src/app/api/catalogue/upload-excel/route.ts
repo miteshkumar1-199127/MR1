@@ -4,6 +4,67 @@ import * as XLSX from 'xlsx'
 
 const prisma = new PrismaClient()
 
+// Helper function to detect if a cell contains base64 image data
+function detectImageInCell(cellValue: any): { isImage: boolean, data?: string, type?: string, name?: string } {
+  if (!cellValue || typeof cellValue !== 'string') {
+    return { isImage: false }
+  }
+  
+  // Check if it's a base64 encoded image
+  const base64ImageRegex = /^data:image\/(jpeg|jpg|png|gif|webp);base64,(.+)$/i
+  const match = cellValue.match(base64ImageRegex)
+  
+  if (match) {
+    return {
+      isImage: true,
+      data: match[2], // Base64 data without the data:image/...;base64, prefix
+      type: `image/${match[1].toLowerCase()}`,
+      name: `embedded_image.${match[1].toLowerCase()}`
+    }
+  }
+  
+  // Check if it's just base64 data without the data URL prefix
+  const base64Regex = /^[A-Za-z0-9+/]+=*$/
+  if (cellValue.length > 100 && base64Regex.test(cellValue)) {
+    // Assume it's a base64 encoded image (default to JPEG)
+    return {
+      isImage: true,
+      data: cellValue,
+      type: 'image/jpeg',
+      name: 'embedded_image.jpg'
+    }
+  }
+  
+  return { isImage: false }
+}
+
+// Helper function to validate base64 image data
+function validateImageData(base64Data: string): boolean {
+  try {
+    // Check if it's valid base64
+    const buffer = Buffer.from(base64Data, 'base64')
+    
+    // Check minimum size (should be at least a few KB for a real image)
+    if (buffer.length < 1000) {
+      return false
+    }
+    
+    // Check for common image file signatures
+    const signature = buffer.toString('hex', 0, 8).toUpperCase()
+    const validSignatures = [
+      'FFD8FF', // JPEG
+      '89504E47', // PNG
+      '47494638', // GIF
+      '424D', // BMP
+      '52494646' // WEBP (RIFF)
+    ]
+    
+    return validSignatures.some(sig => signature.startsWith(sig))
+  } catch (error) {
+    return false
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
@@ -105,6 +166,7 @@ export async function POST(request: NextRequest) {
     // Process the rows
     const catalogueItems = []
     const errors = []
+    const warnings = []
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]
@@ -124,7 +186,6 @@ export async function POST(request: NextRequest) {
 
       const description = descriptionIndex !== -1 ? (row[descriptionIndex]?.toString().trim() || '') : ''
       const category = categoryIndex !== -1 ? (row[categoryIndex]?.toString().trim() || '') : ''
-      const imageUrl = imageUrlIndex !== -1 ? (row[imageUrlIndex]?.toString().trim() || '') : ''
       
       let price = 0
       if (priceIndex !== -1 && row[priceIndex] !== undefined && row[priceIndex] !== null) {
@@ -138,12 +199,45 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      // Handle image data (URL or embedded base64)
+      let imageUrl = ''
+      let imageData = null
+      let imageName = null
+      let imageType = null
+
+      if (imageUrlIndex !== -1 && row[imageUrlIndex]) {
+        const imageValue = row[imageUrlIndex].toString().trim()
+        
+        // Check if it's embedded image data
+        const imageDetection = detectImageInCell(imageValue)
+        
+        if (imageDetection.isImage) {
+          // Validate the base64 image data
+          if (validateImageData(imageDetection.data!)) {
+            imageData = imageDetection.data
+            imageName = imageDetection.name
+            imageType = imageDetection.type
+            warnings.push(`Row ${rowNumber}: Embedded image detected and processed for "${name}"`)
+          } else {
+            warnings.push(`Row ${rowNumber}: Invalid image data detected for "${name}", skipping image`)
+          }
+        } else if (imageValue.startsWith('http://') || imageValue.startsWith('https://')) {
+          // It's a regular URL
+          imageUrl = imageValue
+        } else if (imageValue.length > 0) {
+          warnings.push(`Row ${rowNumber}: Unrecognized image format for "${name}", expected URL or base64 data`)
+        }
+      }
+
       catalogueItems.push({
         name,
         description,
         category,
         price,
-        imageUrl
+        imageUrl,
+        imageData,
+        imageName,
+        imageType
       })
     }
 
@@ -182,7 +276,10 @@ export async function POST(request: NextRequest) {
         description: item.description,
         category: item.category,
         price: item.price,
-        imageUrl: item.imageUrl,
+        imageUrl: item.imageUrl || null,
+        imageData: item.imageData || null,
+        imageName: item.imageName || null,
+        imageType: item.imageType || null,
         businessId
       }))
 
@@ -198,11 +295,24 @@ export async function POST(request: NextRequest) {
         }
       })
 
+      const embeddedImageCount = catalogueItems.filter(item => item.imageData).length
+      const urlImageCount = catalogueItems.filter(item => item.imageUrl && !item.imageData).length
+      
+      let successMessage = `Successfully imported ${catalogueItems.length} items`
+      if (embeddedImageCount > 0) {
+        successMessage += ` (${embeddedImageCount} with embedded images)`
+      }
+      if (urlImageCount > 0) {
+        successMessage += ` (${urlImageCount} with image URLs)`
+      }
+
       return NextResponse.json({
         success: true,
-        message: `Successfully imported ${catalogueItems.length} items`,
+        message: successMessage,
         itemCount: catalogueItems.length,
-        warnings: errors.length > 0 ? errors : undefined
+        embeddedImageCount,
+        urlImageCount,
+        warnings: warnings.length > 0 ? warnings : undefined
       })
 
     } catch (dbError) {

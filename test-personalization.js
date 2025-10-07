@@ -1,5 +1,5 @@
 // Test script to demonstrate personalization features
-const fetch = require('node-fetch');
+// Using built-in fetch (Node.js 18+)
 
 async function testPersonalization() {
   console.log('🧪 Testing Personalization Features\n');

@@ -30,16 +30,36 @@ export default function DashboardLayout({
   }, [])
 
   const handleSignOut = async () => {
-    // Clear localStorage and sessionStorage
-    if (typeof window !== 'undefined') {
-      localStorage.clear()
-      sessionStorage.clear()
+    try {
+      // Show loading state
+      setShowUserMenu(false)
+      
+      // Clear localStorage and sessionStorage
+      if (typeof window !== 'undefined') {
+        localStorage.clear()
+        sessionStorage.clear()
+        
+        // Clear any cached data
+        if ('caches' in window) {
+          const cacheNames = await caches.keys()
+          await Promise.all(
+            cacheNames.map(cacheName => caches.delete(cacheName))
+          )
+        }
+      }
+      
+      // Sign out with NextAuth
+      await signOut({ 
+        callbackUrl: '/',
+        redirect: true 
+      })
+    } catch (error) {
+      console.error('Sign out error:', error)
+      // Force redirect to home page if sign out fails
+      if (typeof window !== 'undefined') {
+        window.location.href = '/'
+      }
     }
-    
-    await signOut({ 
-      callbackUrl: '/',
-      redirect: true 
-    })
   }
 
   const isActive = (path: string) => {
@@ -71,7 +91,6 @@ export default function DashboardLayout({
               <div className="flex items-center">
                 <div className="relative">
                   <img src="/smblogo.png" alt="MagicReach" className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl shadow-lg" />
-                  <div className="absolute -top-1 -right-1 w-3 h-3 sm:w-4 sm:h-4 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full animate-pulse border-2 border-white"></div>
                 </div>
                 <Link href="/" className="ml-2 sm:ml-4 text-lg sm:text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent hover:from-pink-600 hover:via-purple-600 hover:to-blue-600 transition-all duration-500 whitespace-nowrap">
                   MagicReach

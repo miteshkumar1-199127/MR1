@@ -6,6 +6,17 @@ async function testOnboarding() {
   console.log('🧪 Testing onboarding functionality...')
   
   try {
+    // First create a test user
+    console.log('👤 Creating test user...')
+    const testUser = await prisma.user.create({
+      data: {
+        name: 'Test User',
+        email: `test-${Date.now()}@example.com`,
+        password: 'testpassword123',
+        company: 'Test Company'
+      }
+    })
+
     // Test data that matches the onboarding form
     const testBusinessData = {
       name: 'Test Business',
@@ -14,7 +25,8 @@ async function testOnboarding() {
       website: 'https://test-restaurant.com',
       socialGoals: JSON.stringify(['Increase brand awareness', 'Drive website traffic']),
       targetAudience: 'Food lovers aged 25-45 in urban areas',
-      contentTypes: JSON.stringify(['Product photos', 'Behind-the-scenes'])
+      contentTypes: JSON.stringify(['Product photos', 'Behind-the-scenes']),
+      userId: testUser.id
     }
 
     console.log('📝 Creating business profile with test data...')
@@ -37,12 +49,16 @@ async function testOnboarding() {
       contentTypes: JSON.parse(business.contentTypes)
     })
 
-    // Clean up - delete the test record
+    // Clean up - delete the test records
     await prisma.business.delete({
       where: { id: business.id }
     })
     
-    console.log('🧹 Test record cleaned up')
+    await prisma.user.delete({
+      where: { id: testUser.id }
+    })
+    
+    console.log('🧹 Test records cleaned up')
     console.log('🎉 Onboarding functionality is working correctly!')
     
   } catch (error) {

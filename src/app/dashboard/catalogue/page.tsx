@@ -10,6 +10,9 @@ interface CatalogueItem {
   category: string
   price?: number
   imageUrl?: string
+  imageData?: string
+  imageName?: string
+  imageType?: string
 }
 
 interface ExcelUploadModalProps {
@@ -131,11 +134,29 @@ export default function CataloguePage() {
       // Editing existing item
       const index = parseInt(item.id)
       updatedItems = catalogueItems.map((existingItem, i) => 
-        i === index ? { name: item.name, description: item.description, category: item.category, price: item.price, imageUrl: item.imageUrl } : existingItem
+        i === index ? { 
+          name: item.name, 
+          description: item.description, 
+          category: item.category, 
+          price: item.price, 
+          imageUrl: item.imageUrl,
+          imageData: item.imageData,
+          imageName: item.imageName,
+          imageType: item.imageType
+        } : existingItem
       )
     } else {
       // Adding new item
-      updatedItems = [...catalogueItems, { name: item.name, description: item.description, category: item.category, price: item.price, imageUrl: item.imageUrl }]
+      updatedItems = [...catalogueItems, { 
+        name: item.name, 
+        description: item.description, 
+        category: item.category, 
+        price: item.price, 
+        imageUrl: item.imageUrl,
+        imageData: item.imageData,
+        imageName: item.imageName,
+        imageType: item.imageType
+      }]
     }
     
     setCatalogueItems(updatedItems)
@@ -145,24 +166,52 @@ export default function CataloguePage() {
   }
 
   const saveCatalogue = async (items: CatalogueItem[]) => {
-    if (!businessId) return
+    if (!businessId) {
+      console.error('No business ID available for saving catalogue')
+      alert('Unable to save catalogue: Business setup required. Please complete your business setup first.')
+      return
+    }
 
     setSaving(true)
     try {
+      // Validate items before sending
+      const validationErrors: string[] = []
+      items.forEach((item, index) => {
+        if (!item.name || item.name.trim() === '') {
+          validationErrors.push(`Item ${index + 1}: Name is required`)
+        }
+        if (item.price !== undefined && item.price !== null && (isNaN(Number(item.price)) || Number(item.price) < 0)) {
+          validationErrors.push(`Item ${index + 1}: Price must be a valid positive number`)
+        }
+      })
+
+      if (validationErrors.length > 0) {
+        alert('Validation errors:\n' + validationErrors.join('\n'))
+        return
+      }
+
       // Clean the items data before sending
       const cleanedItems = items.map(item => ({
-        name: item.name,
+        name: item.name.trim(),
         description: item.description || '',
         category: item.category || '',
         price: item.price && !isNaN(Number(item.price)) ? Number(item.price) : 0,
-        imageUrl: item.imageUrl || ''
+        imageUrl: item.imageUrl || '',
+        imageData: item.imageData || null,
+        imageName: item.imageName || null,
+        imageType: item.imageType || null
       }))
+
+      console.log('Saving catalogue with business ID:', businessId)
+      console.log('Items to save:', cleanedItems.length)
 
       const response = await fetch('/api/catalogue', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ businessId, catalogueItems: cleanedItems })
       })
+
+      const responseData = await response.json()
 
       if (response.ok) {
         // Update localStorage
@@ -172,15 +221,51 @@ export default function CataloguePage() {
           businessData.catalogue = JSON.stringify(cleanedItems)
           localStorage.setItem('businessData', JSON.stringify(businessData))
         }
-        console.log('Catalogue saved successfully')
+        console.log('Catalogue saved successfully:', responseData.message)
+        
+        // Show success message
+        if (cleanedItems.length === 1) {
+          alert('Item saved successfully!')
+        } else {
+          alert(`${cleanedItems.length} items saved successfully!`)
+        }
       } else {
-        const errorData = await response.json()
-        console.error('API Error:', errorData)
-        alert(`Error saving catalogue: ${errorData.error || 'Please try again.'}`)
+        console.error('API Error:', responseData)
+        
+        // Provide more specific error messages
+        let errorMessage = 'Error saving catalogue'
+        if (responseData.error) {
+          if (responseData.error.includes('Business ID is required')) {
+            errorMessage = 'Business setup required. Please complete your business setup first.'
+          } else if (responseData.error.includes('Foreign key constraint')) {
+            errorMessage = 'Invalid business data. Please refresh the page and try again.'
+          } else if (responseData.error.includes('Business not found')) {
+            errorMessage = 'Business not found. Please complete your business setup first.'
+          } else {
+            errorMessage = `Error: ${responseData.error}`
+          }
+        }
+        
+        alert(errorMessage)
+        
+        // If business not found, redirect to onboarding
+        if (responseData.error && (responseData.error.includes('Business not found') || responseData.error.includes('Business ID is required'))) {
+          setTimeout(() => {
+            if (typeof window !== 'undefined') {
+              window.location.href = '/onboard'
+            }
+          }, 2000)
+        }
       }
     } catch (error) {
       console.error('Error saving catalogue:', error)
-      alert('Error saving catalogue. Please check your connection and try again.')
+      
+      // Check if it's a network error
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        alert('Network error: Please check your internet connection and try again.')
+      } else {
+        alert('Unexpected error saving catalogue. Please try again or refresh the page.')
+      }
     } finally {
       setSaving(false)
     }
@@ -382,22 +467,86 @@ export default function CataloguePage() {
 
           {catalogueItems.length === 0 ? (
             <div className="text-center py-12">
-              <div className="text-4xl mb-4">📦</div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No items in your catalogue</h3>
-              <p className="text-gray-500 mb-6">
-                Add your products or services to get personalized AI content suggestions.
+              <div className="text-6xl mb-6">📦</div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to Build Your Catalogue?</h3>
+              <p className="text-gray-600 mb-8 max-w-2xl mx-auto">
+                Add your products and services to unlock personalized AI content suggestions that will make your social media posts more engaging and relevant to your audience.
               </p>
-              <div className="flex gap-3 justify-center">
-                <Button onClick={addNewItem}>
-                  Add Your First Item
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowExcelModal(true)}
-                  className="bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
-                >
-                  📊 Upload Excel File
-                </Button>
+              
+              {/* Two Options with Visual Emphasis */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-8">
+                {/* Excel Upload Option - Emphasized */}
+                <div className="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-xl p-6 hover:shadow-lg transition-all">
+                  <div className="text-4xl mb-4">📊</div>
+                  <h4 className="text-xl font-bold text-green-900 mb-3">Bulk Upload (Recommended)</h4>
+                  <p className="text-green-700 mb-4 text-sm">
+                    Perfect for businesses with multiple products/services. Upload 10, 50, or 100+ items in seconds!
+                  </p>
+                  <div className="space-y-2 text-sm text-green-600 mb-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-500">✓</span>
+                      <span>Save hours of manual entry</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-500">✓</span>
+                      <span>Free template provided</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-500">✓</span>
+                      <span>Excel, CSV files supported</span>
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={() => setShowExcelModal(true)}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    📊 Upload Excel File
+                  </Button>
+                </div>
+
+                {/* Manual Entry Option */}
+                <div className="bg-gray-50 border-2 border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all">
+                  <div className="text-4xl mb-4">✏️</div>
+                  <h4 className="text-xl font-bold text-gray-900 mb-3">Add Manually</h4>
+                  <p className="text-gray-600 mb-4 text-sm">
+                    Great for getting started or if you have just a few items to add.
+                  </p>
+                  <div className="space-y-2 text-sm text-gray-500 mb-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-400">✓</span>
+                      <span>Add one item at a time</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-400">✓</span>
+                      <span>Full control over each entry</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-400">✓</span>
+                      <span>Image upload supported</span>
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={addNewItem}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    ✏️ Add Your First Item
+                  </Button>
+                </div>
+              </div>
+
+              {/* Success Stories / Social Proof */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 max-w-2xl mx-auto">
+                <div className="flex items-start gap-3">
+                  <div className="text-blue-600 text-xl">💡</div>
+                  <div className="text-left">
+                    <h4 className="font-semibold text-blue-900 mb-1">Why Add Your Catalogue?</h4>
+                    <p className="text-sm text-blue-700">
+                      Our AI will create personalized social media content featuring your specific products and services, 
+                      helping you showcase what makes your business unique and driving more engagement from your target audience.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
@@ -406,13 +555,25 @@ export default function CataloguePage() {
                 <div key={index} className="p-6">
                   <div className="flex gap-4">
                     {/* Product Image */}
-                    {item.imageUrl ? (
+                    {(item.imageUrl || item.imageData) ? (
                       <div className="flex-shrink-0">
                         <img
-                          src={item.imageUrl}
+                          src={item.imageData ? `data:${item.imageType || 'image/jpeg'};base64,${item.imageData}` : item.imageUrl}
                           alt={item.name}
                           className="w-20 h-20 object-cover rounded-lg border border-gray-300"
+                          onError={(e) => {
+                            // Fallback to placeholder if image fails to load
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            const placeholder = target.nextElementSibling as HTMLElement;
+                            if (placeholder) placeholder.style.display = 'flex';
+                          }}
                         />
+                        <div className="flex-shrink-0 w-20 h-20 bg-gray-100 rounded-lg border border-gray-300 items-center justify-center" style={{ display: 'none' }}>
+                          <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                        </div>
                       </div>
                     ) : (
                       <div className="flex-shrink-0 w-20 h-20 bg-gray-100 rounded-lg border border-gray-300 flex items-center justify-center">
@@ -601,142 +762,169 @@ function ExcelUploadModal({ isOpen, onClose, onUpload, uploading }: ExcelUploadM
             </button>
           </div>
 
-          {/* Format Guide */}
-          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <h3 className="text-lg font-semibold text-blue-900 mb-3 flex items-center gap-2">
-              📋 Excel Format Guide
-            </h3>
-            <div className="space-y-3 text-sm">
-              <div>
-                <p className="font-medium text-blue-800">Required Column:</p>
-                <ul className="list-disc list-inside text-blue-700 ml-4">
-                  <li><strong>Name</strong> (or "Product Name", "Item Name", "Title")</li>
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-blue-800">Optional Columns:</p>
-                <ul className="list-disc list-inside text-blue-700 ml-4">
-                  <li><strong>Description</strong> (or "Desc", "Details")</li>
-                  <li><strong>Category</strong> (or "Type", "Group")</li>
-                  <li><strong>Price</strong> (or "Cost", "Amount") - numbers only</li>
-                  <li><strong>Image URL</strong> (or "Image", "Photo", "Picture")</li>
-                </ul>
-              </div>
-              <div className="bg-white p-3 rounded border">
-                <p className="font-medium text-gray-800 mb-2">Example format:</p>
-                <div className="font-mono text-xs bg-gray-100 p-2 rounded overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left p-1">Name</th>
-                        <th className="text-left p-1">Description</th>
-                        <th className="text-left p-1">Category</th>
-                        <th className="text-left p-1">Price</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="p-1">Pizza</td>
-                        <td className="p-1">Delicious pizza</td>
-                        <td className="p-1">Food</td>
-                        <td className="p-1">12.99</td>
-                      </tr>
-                    </tbody>
-                  </table>
+          {/* Enhanced Format Guide with Better CX */}
+          <div className="mb-6 space-y-4">
+            {/* Quick Start Guide */}
+            <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4">
+              <h3 className="text-lg font-semibold text-green-900 mb-3 flex items-center gap-2">
+                🚀 Quick Start - 3 Easy Steps
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <div className="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">1</div>
+                  <div>
+                    <p className="font-medium text-green-800">Download Template</p>
+                    <p className="text-green-700">Get our pre-formatted Excel file</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">2</div>
+                  <div>
+                    <p className="font-medium text-green-800">Fill Your Data</p>
+                    <p className="text-green-700">Add your products/services</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">3</div>
+                  <div>
+                    <p className="font-medium text-green-800">Upload & Done!</p>
+                    <p className="text-green-700">Drag & drop your file here</p>
+                  </div>
                 </div>
               </div>
+              <div className="mt-4 flex gap-3">
+                <Button
+                  onClick={downloadTemplate}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  📥 Download Template (Recommended)
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const element = document.getElementById('format-details')
+                    element?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                  className="text-green-700 border-green-300 hover:bg-green-100"
+                >
+                  📋 View Format Details
+                </Button>
+              </div>
             </div>
-            <div className="mt-4">
-              <Button
-                variant="outline"
-                onClick={downloadTemplate}
-                className="text-blue-700 border-blue-300 hover:bg-blue-100"
-              >
-                📥 Download Template
-              </Button>
+
+            {/* Detailed Format Guide */}
+            <div id="format-details" className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h3 className="text-lg font-semibold text-blue-900 mb-3 flex items-center gap-2">
+                📋 File Format Requirements
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <p className="font-medium text-blue-800 mb-1">Required Columns (must be present):</p>
+                  <div className="bg-white rounded p-2 font-mono text-xs border">
+                    Name | Description | Category | Price
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium text-blue-800 mb-1">Optional Column:</p>
+                  <div className="bg-white rounded p-2 font-mono text-xs border">
+                    Image URL (supports URLs or embedded base64 images)
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium text-blue-800 mb-1">Example Row:</p>
+                  <div className="bg-white rounded p-2 font-mono text-xs border">
+                    "Margherita Pizza" | "Classic pizza with tomato sauce" | "Food" | "12.99" | "https://example.com/pizza.jpg"
+                  </div>
+                </div>
+                <div className="bg-green-50 border border-green-200 rounded p-3 mb-2">
+                  <p className="text-green-800 text-xs">
+                    <strong>🖼️ NEW: Embedded Images Supported!</strong> You can now paste base64 image data directly into the Image URL column instead of using URLs. This allows you to embed images directly in your Excel file.
+                  </p>
+                </div>
+                <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
+                  <p className="text-yellow-800 text-xs">
+                    <strong>💡 Tips:</strong> Use Excel (.xlsx), CSV files. Price should be numbers only. 
+                    Image column supports both URLs (https://...) and embedded base64 data (data:image/jpeg;base64,... or just the base64 string).
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* File Upload Area */}
-          <div
-            className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-              dragActive 
-                ? 'border-blue-400 bg-blue-50' 
-                : selectedFile 
-                  ? 'border-green-400 bg-green-50' 
-                  : 'border-gray-300 hover:border-gray-400'
-            }`}
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
-          >
-            {selectedFile ? (
-              <div className="space-y-3">
-                <div className="text-4xl">✅</div>
-                <div>
-                  <p className="text-lg font-medium text-green-800">{selectedFile.name}</p>
-                  <p className="text-sm text-green-600">
-                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+          <div className="mb-6">
+            <div
+              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                dragActive 
+                  ? 'border-blue-400 bg-blue-50' 
+                  : selectedFile 
+                    ? 'border-green-400 bg-green-50' 
+                    : 'border-gray-300 hover:border-gray-400'
+              }`}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+            >
+              {selectedFile ? (
+                <div className="space-y-3">
+                  <div className="text-4xl">✅</div>
+                  <div>
+                    <p className="text-lg font-medium text-green-900">{selectedFile.name}</p>
+                    <p className="text-sm text-green-700">
+                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB • Ready to upload
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setSelectedFile(null)}
+                    className="text-gray-600"
+                  >
+                    Choose Different File
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="text-4xl">📁</div>
+                  <div>
+                    <p className="text-lg font-medium text-gray-900">
+                      Drag & drop your Excel file here
+                    </p>
+                    <p className="text-sm text-gray-600">or click to browse</p>
+                  </div>
+                  <input
+                    type="file"
+                    onChange={handleFileSelect}
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    id="file-upload"
+                  />
+                  <label htmlFor="file-upload">
+                    <Button variant="outline" className="cursor-pointer">
+                      Choose File
+                    </Button>
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Supports Excel (.xlsx, .xls) and CSV files up to 10MB
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedFile(null)}
-                  className="text-gray-600"
-                >
-                  Choose Different File
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="text-4xl">📊</div>
-                <div>
-                  <p className="text-lg font-medium text-gray-700">
-                    Drop your Excel file here, or click to browse
-                  </p>
-                  <p className="text-sm text-gray-500 mt-2">
-                    Supports .xlsx, .xls, and .csv files (max 10MB)
-                  </p>
-                </div>
-                <input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                  id="file-upload"
-                  disabled={uploading}
-                />
-                <label
-                  htmlFor="file-upload"
-                  className="inline-block px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors"
-                >
-                  Browse Files
-                </label>
-              </div>
-            )}
-          </div>
-
-          {/* Important Notes */}
-          <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <h4 className="font-semibold text-yellow-800 mb-2 flex items-center gap-2">
-              ⚠️ Important Notes
-            </h4>
-            <ul className="text-sm text-yellow-700 space-y-1">
-              <li>• This will replace all existing items in your catalogue</li>
-              <li>• Column names are case-insensitive</li>
-              <li>• Empty rows will be skipped</li>
-              <li>• Price should be numbers only (currency symbols will be removed)</li>
-              <li>• Image URLs should be complete web addresses</li>
-            </ul>
+              )}
+            </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3 mt-6 pt-4 border-t">
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              disabled={uploading}
+            >
+              Cancel
+            </Button>
             <Button
               onClick={handleUpload}
               disabled={!selectedFile || uploading}
-              className="flex-1"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               {uploading ? (
                 <>
@@ -744,15 +932,8 @@ function ExcelUploadModal({ isOpen, onClose, onUpload, uploading }: ExcelUploadM
                   Uploading...
                 </>
               ) : (
-                'Upload & Import'
+                'Upload Catalogue'
               )}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onClose}
-              disabled={uploading}
-            >
-              Cancel
             </Button>
           </div>
         </div>
@@ -762,19 +943,29 @@ function ExcelUploadModal({ isOpen, onClose, onUpload, uploading }: ExcelUploadM
 }
 
 // Item Form Component
-function ItemForm({ 
-  item, 
-  onSave, 
-  onCancel, 
-  saving 
-}: { 
+interface ItemFormProps {
   item: CatalogueItem
   onSave: (item: CatalogueItem) => void
   onCancel: () => void
   saving: boolean
-}) {
+}
+
+function ItemForm({ item, onSave, onCancel, saving }: ItemFormProps) {
   const [formData, setFormData] = useState<CatalogueItem>(item)
-  const [imageUploading, setImageUploading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [uploadMethod, setUploadMethod] = useState<'url' | 'file'>('url')
+
+  // Initialize image preview if item has existing image
+  useEffect(() => {
+    if (item.imageData) {
+      setImagePreview(`data:${item.imageType || 'image/jpeg'};base64,${item.imageData}`)
+      setUploadMethod('file')
+    } else if (item.imageUrl) {
+      setImagePreview(item.imageUrl)
+      setUploadMethod('url')
+    }
+  }, [item])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -782,61 +973,112 @@ function ItemForm({
       alert('Please enter a product/service name')
       return
     }
-    onSave(formData)
+
+    // Handle file upload if a file is selected
+    if (selectedFile) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const result = e.target?.result as string
+        const base64Data = result.split(',')[1] // Remove data:image/...;base64, prefix
+        
+        const updatedFormData = {
+          ...formData,
+          imageData: base64Data,
+          imageName: selectedFile.name,
+          imageType: selectedFile.type,
+          imageUrl: '' // Clear URL when using file upload
+        }
+        onSave(updatedFormData)
+      }
+      reader.readAsDataURL(selectedFile)
+    } else {
+      // Clear image data if using URL method or no image
+      const updatedFormData = {
+        ...formData,
+        imageData: uploadMethod === 'url' ? undefined : formData.imageData,
+        imageName: uploadMethod === 'url' ? undefined : formData.imageName,
+        imageType: uploadMethod === 'url' ? undefined : formData.imageType
+      }
+      onSave(updatedFormData)
+    }
   }
 
   const handleChange = (field: keyof CatalogueItem, value: string | number) => {
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file) return
-
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
-      return
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image size should be less than 5MB')
-      return
-    }
-
-    setImageUploading(true)
-    try {
-      // Convert image to base64 for demo purposes
-      // In a real app, you'd upload to a cloud storage service
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const imageUrl = event.target?.result as string
-        handleChange('imageUrl', imageUrl)
-        setImageUploading(false)
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file')
+        return
       }
-      reader.onerror = () => {
-        alert('Error reading image file')
-        setImageUploading(false)
+      
+      // Validate file size (max 1MB for database compatibility)
+      if (file.size > 1 * 1024 * 1024) {
+        alert('Image size must be less than 1MB for database storage. Please compress your image or use an image URL instead.')
+        return
+      }
+
+      setSelectedFile(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const result = e.target?.result as string
+        // Check if the base64 result is too large
+        if (result && result.length > 1000000) {
+          alert('Image data is too large for database storage. Please use a smaller image or an image URL instead.')
+          setSelectedFile(null)
+          setImagePreview(null)
+          return
+        }
+        setImagePreview(result)
       }
       reader.readAsDataURL(file)
-    } catch (error) {
-      console.error('Error uploading image:', error)
-      alert('Error uploading image')
-      setImageUploading(false)
+      
+      // Clear URL when file is selected
+      setFormData(prev => ({ ...prev, imageUrl: '' }))
     }
   }
 
-  const removeImage = () => {
-    handleChange('imageUrl', '')
+  const handleUrlChange = (url: string) => {
+    handleChange('imageUrl', url)
+    if (url) {
+      setImagePreview(url)
+      setSelectedFile(null) // Clear file when URL is entered
+      // Clear file-related data
+      setFormData(prev => ({ 
+        ...prev, 
+        imageData: undefined,
+        imageName: undefined,
+        imageType: undefined
+      }))
+    } else {
+      setImagePreview(null)
+    }
+  }
+
+  const clearImage = () => {
+    setSelectedFile(null)
+    setImagePreview(null)
+    setFormData(prev => ({ 
+      ...prev, 
+      imageUrl: '',
+      imageData: undefined,
+      imageName: undefined,
+      imageType: undefined
+    }))
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Product/Service Name *
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Name *
           </label>
           <input
             type="text"
@@ -847,8 +1089,9 @@ function ItemForm({
             required
           />
         </div>
+        
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
             Category
           </label>
           <input
@@ -860,9 +1103,9 @@ function ItemForm({
           />
         </div>
       </div>
-      
+
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-sm font-medium text-gray-700 mb-1">
           Description
         </label>
         <textarea
@@ -870,77 +1113,153 @@ function ItemForm({
           onChange={(e) => handleChange('description', e.target.value)}
           rows={3}
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Brief description of your product/service..."
+          placeholder="Describe your product or service..."
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Price (Optional)
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Price ($)
           </label>
           <input
             type="number"
-            value={formData.price || ''}
-            onChange={(e) => {
-              const value = e.target.value
-              handleChange('price', value ? parseFloat(value) : '')
-            }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="0.00"
             step="0.01"
             min="0"
+            value={formData.price || ''}
+            onChange={(e) => handleChange('price', parseFloat(e.target.value) || 0)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="0.00"
           />
-        </div>
-        
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Product Image (Optional)
-          </label>
-          <div className="space-y-2">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border-0 file:text-sm file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-              disabled={imageUploading}
-            />
-            {imageUploading && (
-              <p className="text-sm text-blue-600">Uploading image...</p>
-            )}
-          </div>
         </div>
       </div>
 
-      {/* Image Preview */}
-      {formData.imageUrl && (
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Image Preview
-          </label>
-          <div className="relative inline-block">
-            <img
-              src={formData.imageUrl}
-              alt="Product preview"
-              className="w-32 h-32 object-cover rounded-lg border border-gray-300"
+      {/* Image Upload Section */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-3">
+          Product Image (optional)
+        </label>
+        
+        {/* Upload Method Toggle */}
+        <div className="flex gap-4 mb-4">
+          <label className="flex items-center">
+            <input
+              type="radio"
+              name="uploadMethod"
+              value="file"
+              checked={uploadMethod === 'file'}
+              onChange={(e) => setUploadMethod(e.target.value as 'url' | 'file')}
+              className="mr-2"
             />
-            <button
-              type="button"
-              onClick={removeImage}
-              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
-            >
-              ×
-            </button>
-          </div>
+            📁 Upload File
+          </label>
+          <label className="flex items-center">
+            <input
+              type="radio"
+              name="uploadMethod"
+              value="url"
+              checked={uploadMethod === 'url'}
+              onChange={(e) => setUploadMethod(e.target.value as 'url' | 'file')}
+              className="mr-2"
+            />
+            🔗 Image URL
+          </label>
         </div>
-      )}
-      
-      <div className="flex gap-3 pt-4">
-        <Button type="submit" disabled={saving || imageUploading}>
-          {saving ? 'Saving...' : 'Save Item'}
-        </Button>
-        <Button type="button" variant="outline" onClick={onCancel} disabled={saving || imageUploading}>
+
+        {uploadMethod === 'file' ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileSelect}
+                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              />
+              {imagePreview && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={clearImage}
+                  className="text-red-600 hover:text-red-700"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-gray-500">
+              Supports JPG, PNG, GIF up to 5MB
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <input
+                type="url"
+                value={formData.imageUrl || ''}
+                onChange={(e) => handleUrlChange(e.target.value)}
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="https://example.com/image.jpg"
+              />
+              {imagePreview && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={clearImage}
+                  className="text-red-600 hover:text-red-700"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-gray-500">
+              Enter a direct link to your image
+            </p>
+          </div>
+        )}
+
+        {/* Image Preview */}
+        {imagePreview && (
+          <div className="mt-4">
+            <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
+            <div className="relative inline-block">
+              <img
+                src={imagePreview}
+                alt="Preview"
+                className="w-32 h-32 object-cover rounded-lg border border-gray-300"
+                onError={() => {
+                  setImagePreview(null)
+                  alert('Failed to load image. Please check the URL or try a different image.')
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex justify-end gap-3 pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={saving}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+        >
+          {saving ? (
+            <>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+              Saving...
+            </>
+          ) : (
+            formData.id !== undefined ? 'Update Item' : 'Add Item'
+          )}
         </Button>
       </div>
     </form>

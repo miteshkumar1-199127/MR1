@@ -45,13 +45,12 @@ const testPromotionFeature = async () => {
       body: JSON.stringify({
         businessId,
         postId: postData.post.id,
+        platform: 'instagram',
         budget: 50,
         duration: 7,
-        targetAudience: {
-          locations: ['New York', 'Los Angeles'],
-          interests: ['fitness', 'health', 'wellness'],
-          ageRange: { min: 25, max: 45 }
-        }
+        location: 'New York, Los Angeles',
+        interests: ['fitness', 'health', 'wellness'],
+        ageRange: '25-45'
       })
     })
 

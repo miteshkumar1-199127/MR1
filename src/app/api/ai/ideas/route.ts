@@ -1,9 +1,64 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { PrismaClient } from '@prisma/client'
+import { 
+  getAllTrendingData, 
+  getIndustryTrends, 
+  getWeatherContext 
+} from '@/lib/trending-data'
 
 const prisma = new PrismaClient()
 
-// Helper function to get current time context with trending topics and events
+// Enhanced helper function to get current time context with real-time trending data
+async function getEnhancedTimeContext() {
+  const now = new Date()
+  const hour = now.getHours()
+  const day = now.getDay() // 0 = Sunday, 1 = Monday, etc.
+  const month = now.getMonth() // 0 = January, 1 = February, etc.
+  const date = now.getDate()
+  
+  let timeOfDay = 'morning'
+  if (hour >= 12 && hour < 17) timeOfDay = 'afternoon'
+  else if (hour >= 17) timeOfDay = 'evening'
+  
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                     'July', 'August', 'September', 'October', 'November', 'December']
+  
+  // Get real-time trending data from external sources
+  let trendingData
+  try {
+    trendingData = await getAllTrendingData()
+  } catch (error) {
+    console.error('Error fetching trending data:', error)
+    // Fallback to static data
+    trendingData = {
+      trends: getCurrentTrendingTopics(month, date),
+      events: getUpcomingEvents(month, date),
+      movies: [],
+      sports: []
+    }
+  }
+  
+  const seasonalContext = getSeasonalContext(month)
+  const weatherContext = await getWeatherContext()
+  
+  return {
+    timeOfDay,
+    dayName: dayNames[day],
+    monthName: monthNames[month],
+    date,
+    isWeekend: day === 0 || day === 6,
+    trendingTopics: trendingData.trends,
+    upcomingEvents: trendingData.events,
+    upcomingMovies: trendingData.movies,
+    upcomingSports: trendingData.sports,
+    seasonalContext,
+    weatherContext,
+    isHoliday: checkIfHoliday(month, date)
+  }
+}
+
+// Legacy function for backward compatibility
 function getTimeContext() {
   const now = new Date()
   const hour = now.getHours()
@@ -165,6 +220,30 @@ function checkIfHoliday(month: number, date: number) {
   return holiday ? holiday.name : false
 }
 
+// Helper function to extract product image data
+function getProductImageData(product: any) {
+  if (!product) return null
+  
+  // Check if product has image data (base64) or URL
+  if (product.imageData && product.imageType) {
+    return {
+      data: product.imageData,
+      url: null,
+      type: product.imageType,
+      name: product.imageName || `${product.name}.jpg`
+    }
+  } else if (product.imageUrl) {
+    return {
+      data: null,
+      url: product.imageUrl,
+      type: 'image/jpeg',
+      name: product.imageName || `${product.name}.jpg`
+    }
+  }
+  
+  return null
+}
+
 // Enhanced customer cohort analysis
 function analyzeCustomerCohort(business: any) {
   const cohort = {
@@ -315,7 +394,115 @@ function determineEngagementStyle(business: any) {
   return style
 }
 
-// Helper function to generate personalized content based on catalogue
+// Simplified and more robust personalized ideas generation
+async function generateEnhancedPersonalizedIdeas(business: any, catalogueItems: any[], timeContext: any) {
+  const ideas = []
+  
+  try {
+    // Always ensure we have at least one product-focused idea if catalogue exists
+    if (catalogueItems.length > 0) {
+      // Product spotlight idea - guaranteed to work
+      const randomProduct = catalogueItems[Math.floor(Math.random() * catalogueItems.length)]
+      ideas.push({
+        title: `${timeContext.dayName} Spotlight: ${randomProduct.name}`,
+        caption: `✨ ${timeContext.dayName} spotlight on our ${randomProduct.name}! ${randomProduct.description || 'One of our most popular offerings.'} ${randomProduct.price ? `Starting at $${randomProduct.price}.` : ''} Perfect for ${business.targetAudience || 'our customers'}! What questions do you have about this ${randomProduct.category || 'offering'}?`,
+        hashtags: `#${timeContext.dayName}Spotlight #${randomProduct.name.replace(/\s+/g, '')} #${randomProduct.category || 'Featured'} #${business.industry.replace(/\s+/g, '')} #Quality #${timeContext.timeOfDay}Vibes #CustomerFavorite #Local #SmallBusiness`,
+        type: 'product_spotlight',
+        productId: randomProduct.id,
+        productImage: getProductImageData(randomProduct)
+      })
+      
+      // Behind the scenes with product if we have more than one product
+      if (catalogueItems.length > 1) {
+        const behindScenesProduct = catalogueItems.find(p => p.id !== randomProduct.id) || catalogueItems[0]
+        ideas.push({
+          title: `Behind the Scenes: Creating ${behindScenesProduct.name}`,
+          caption: `👀 Ever wondered how we create our ${behindScenesProduct.name}? Here's a peek behind the scenes! ${behindScenesProduct.description || 'Each one is crafted with care and attention to detail.'} This ${timeContext.seasonalContext?.season || 'season'}, we're especially focused on quality in everything we do. What would you like to see more of?`,
+          hashtags: `#BehindTheScenes #${behindScenesProduct.name.replace(/\s+/g, '')} #Craftsmanship #Process #TeamWork #Quality #${business.industry.replace(/\s+/g, '')} #Passion #MadeWithLove #SmallBusiness`,
+          type: 'behind_scenes',
+          productId: behindScenesProduct.id,
+          productImage: getProductImageData(behindScenesProduct)
+        })
+      }
+    }
+    
+    // Business-focused idea (always works)
+    const businessIdea = {
+      title: `${timeContext.dayName} Business Update`,
+      caption: `🏢 ${timeContext.dayName} update from ${business.name}! ${business.description.split('.')[0]}. We're passionate about serving ${business.targetAudience || 'our community'} and always looking for ways to improve. ${timeContext.isWeekend ? 'Hope you\'re having a great weekend!' : 'What can we help you with this week?'} 💼`,
+      hashtags: `#${timeContext.dayName}Update #${business.name.replace(/\s+/g, '')} #${business.industry.replace(/\s+/g, '')} #Community #LocalBusiness #CustomerFirst #Quality #Service #SmallBusiness #Passionate`,
+      type: 'business_update'
+    }
+    
+    ideas.push(businessIdea)
+    
+    // Ensure we have exactly 3 ideas
+    while (ideas.length < 3) {
+      if (catalogueItems.length > 0) {
+        // Add another product-focused idea
+        const anotherProduct = catalogueItems[Math.floor(Math.random() * catalogueItems.length)]
+        ideas.push({
+          title: `Customer Favorite: ${anotherProduct.name}`,
+          caption: `⭐ Customer favorite alert! Our ${anotherProduct.name} has been getting amazing reviews. ${anotherProduct.description || 'Customers love the quality and value.'} ${anotherProduct.price ? `Available for $${anotherProduct.price}.` : ''} Have you tried it yet? Let us know what you think! 🌟`,
+          hashtags: `#CustomerFavorite #${anotherProduct.name.replace(/\s+/g, '')} #Reviews #Quality #${business.industry.replace(/\s+/g, '')} #HappyCustomers #Testimonial #LocalBusiness #SmallBusiness #Community`,
+          type: 'customer_favorite',
+          productId: anotherProduct.id,
+          productImage: getProductImageData(anotherProduct)
+        })
+      } else {
+        // Generic business idea
+        ideas.push({
+          title: `Thank You ${timeContext.dayName}!`,
+          caption: `❤️ Thank you to our amazing community for your continued support! ${business.description.split('.')[0]} and we're grateful to serve ${business.targetAudience || 'you'}. Your feedback and loyalty mean everything to us. What's one thing you'd like to see from us? 🙏`,
+          hashtags: `#ThankYou #Community #Grateful #${business.name.replace(/\s+/g, '')} #${business.industry.replace(/\s+/g, '')} #CustomerLove #LocalSupport #SmallBusiness #Appreciation #Feedback`,
+          type: 'gratitude'
+        })
+      }
+    }
+    
+  } catch (error) {
+    console.error('Error in enhanced personalization:', error)
+    // Fallback to basic personalized ideas
+    return generateBasicPersonalizedIdeas(business, catalogueItems, timeContext)
+  }
+  
+  return ideas.slice(0, 3) // Ensure exactly 3 ideas
+}
+
+// Fallback function for basic personalization
+function generateBasicPersonalizedIdeas(business: any, catalogueItems: any[], timeContext: any) {
+  const ideas = []
+  
+  if (catalogueItems.length > 0) {
+    const randomItem = catalogueItems[Math.floor(Math.random() * catalogueItems.length)]
+    ideas.push({
+      title: `Featured: ${randomItem.name}`,
+      caption: `✨ Check out our ${randomItem.name}! ${randomItem.description || 'A great choice for our customers.'} ${randomItem.price ? `Available for $${randomItem.price}.` : ''} What do you think?`,
+      hashtags: `#Featured #${randomItem.name.replace(/\s+/g, '')} #${business.industry.replace(/\s+/g, '')} #Quality #LocalBusiness`,
+      type: 'simple_product',
+      productId: randomItem.id,
+      productImage: getProductImageData(randomItem)
+    })
+  }
+  
+  ideas.push({
+    title: `${timeContext.dayName} from ${business.name}`,
+    caption: `🌟 Happy ${timeContext.dayName} from all of us at ${business.name}! ${business.description.split('.')[0]}. Thanks for being part of our community!`,
+    hashtags: `#${timeContext.dayName} #${business.name.replace(/\s+/g, '')} #Community #LocalBusiness #ThankYou`,
+    type: 'simple_greeting'
+  })
+  
+  ideas.push({
+    title: 'We Love Our Customers!',
+    caption: `❤️ Our customers are the best! Thank you for choosing ${business.name} for your ${business.industry.toLowerCase()} needs. Your support means everything to us!`,
+    hashtags: `#CustomerLove #${business.name.replace(/\s+/g, '')} #ThankYou #Community #LocalBusiness`,
+    type: 'simple_appreciation'
+  })
+  
+  return ideas
+}
+
+// Legacy helper function to generate personalized content based on catalogue
 function generatePersonalizedIdeas(business: any, catalogueItems: any[], timeContext: any) {
   const ideas = []
   const cohort = analyzeCustomerCohort(business)
@@ -574,6 +761,414 @@ function getMorningMessage(cohort: any, timeContext: any) {
   return `Starting your ${timeContext.dayName} right with`
 }
 
+// Enhanced helper functions for new content generation
+
+// Generate enhanced trending content with industry-specific trends
+function generateEnhancedTrendingContent(business: any, catalogueItems: any[], timeContext: any, cohort: any, industryTrends: any[], usedProducts: Set<string>) {
+  const allTrends = [...timeContext.trendingTopics, ...industryTrends]
+  const relevantTopics = allTrends.filter((topic: any) => topic.relevance === 'high')
+  
+  if (relevantTopics.length === 0) return null
+  
+  const topic = relevantTopics[Math.floor(Math.random() * relevantTopics.length)]
+  const industryConnection = getIndustryTopicConnection(business.industry, topic.topic)
+  
+  if (!industryConnection) return null
+  
+  // Only include products if they're genuinely relevant to the trending topic and not already used
+  let productConnection = `We ${industryConnection.businessContext}`
+  let selectedProductId = null
+  
+  if (catalogueItems.length > 0) {
+    const availableProducts = catalogueItems.filter(p => !usedProducts.has(p.id))
+    const trendingTitle = `Trending: ${topic.topic}`
+    const trendingContent = `trending ${topic.topic.toLowerCase()} business connection`
+    const relevantProducts = findMostRelevantProducts(availableProducts, timeContext, business.industry, trendingTitle, trendingContent)
+    
+    if (relevantProducts.length > 0) {
+      const selectedProduct = relevantProducts[0]
+      productConnection = `Our ${selectedProduct.name} ${industryConnection.productContext}`
+      selectedProductId = selectedProduct.id
+    }
+  }
+  
+  return {
+    title: `🔥 Trending: ${topic.topic} & Your Business`,
+    caption: `${topic.topic} is trending right now, and here's how it connects to what we do! ${productConnection} ${industryConnection.callToAction} What's your take on this trend?`,
+    hashtags: `${topic.hashtags.join(' ')} #${business.industry.replace(/\s+/g, '')} #TrendingNow #Innovation #Community #${business.name.replace(/\s+/g, '')}`,
+    type: 'enhanced_trending',
+    productId: selectedProductId,
+    productImage: selectedProductId ? getProductImageData(catalogueItems.find(p => p.id === selectedProductId)) : null
+  }
+}
+
+// Generate enhanced event-based content
+function generateEnhancedEventBasedContent(business: any, catalogueItems: any[], timeContext: any, cohort: any, usedProducts: Set<string>) {
+  if (timeContext.upcomingEvents.length === 0) return null
+  
+  const event = timeContext.upcomingEvents[Math.floor(Math.random() * timeContext.upcomingEvents.length)]
+  
+  // Filter available products for event-based content
+  const availableProducts = catalogueItems.filter(p => !usedProducts.has(p.id))
+  const eventConnection = getEventBusinessConnection(business.industry, event, availableProducts)
+  
+  if (!eventConnection) return null
+  
+  const cohortContext = getCohortEventContext(cohort, event)
+  
+  // Find relevant product for this event if available
+  let selectedProductId = null
+  if (availableProducts.length > 0) {
+    const eventTitle = `${event.name} Special`
+    const eventContent = `${event.name.toLowerCase()} special event celebration`
+    const relevantProducts = findMostRelevantProducts(availableProducts, timeContext, business.industry, eventTitle, eventContent)
+    
+    if (relevantProducts.length > 0) {
+      selectedProductId = relevantProducts[0].id
+    }
+  }
+  
+  return {
+    title: `${event.name} Special`,
+    caption: `${eventConnection.emoji} ${event.name} is ${eventConnection.timing}! ${eventConnection.message} ${cohortContext} ${eventConnection.offer} ${eventConnection.callToAction}`,
+    hashtags: `${event.hashtags.join(' ')} #${business.industry.replace(/\s+/g, '')} #SpecialEvent #Community #${business.name.replace(/\s+/g, '')}`,
+    type: 'enhanced_event',
+    productId: selectedProductId,
+    productImage: selectedProductId ? getProductImageData(availableProducts.find(p => p.id === selectedProductId)) : null
+  }
+}
+
+// Generate entertainment content (movies/sports)
+function generateEntertainmentContent(business: any, catalogueItems: any[], timeContext: any, cohort: any, usedProducts: Set<string>) {
+  const entertainmentOptions = [...timeContext.upcomingMovies, ...timeContext.upcomingSports]
+  if (entertainmentOptions.length === 0) return null
+  
+  const entertainment = entertainmentOptions[Math.floor(Math.random() * entertainmentOptions.length)]
+  
+  // Filter available products for entertainment content
+  const availableProducts = catalogueItems.filter(p => !usedProducts.has(p.id))
+  const connection = getEntertainmentBusinessConnection(business.industry, entertainment, availableProducts)
+  
+  if (!connection) return null
+  
+  // Find relevant product for this entertainment event if available
+  let selectedProductId = null
+  if (availableProducts.length > 0) {
+    const entertainmentTitle = `${entertainment.title || entertainment.name} Tie-In`
+    const entertainmentContent = `${(entertainment.title || entertainment.name).toLowerCase()} entertainment event`
+    const relevantProducts = findMostRelevantProducts(availableProducts, timeContext, business.industry, entertainmentTitle, entertainmentContent)
+    
+    if (relevantProducts.length > 0) {
+      selectedProductId = relevantProducts[0].id
+    }
+  }
+  
+  return {
+    title: `${entertainment.title || entertainment.name} Tie-In`,
+    caption: `${connection.emoji} ${entertainment.title || entertainment.name} is ${connection.timing}! ${connection.message} ${connection.offer} ${connection.callToAction}`,
+    hashtags: `${entertainment.hashtags.join(' ')} #${business.industry.replace(/\s+/g, '')} #Entertainment #Community #${business.name.replace(/\s+/g, '')}`,
+    type: 'entertainment',
+    productId: selectedProductId,
+    productImage: selectedProductId ? getProductImageData(availableProducts.find(p => p.id === selectedProductId)) : null
+  }
+}
+
+// Generate weather-based content
+function generateWeatherBasedContent(business: any, catalogueItems: any[], timeContext: any, cohort: any, usedProducts: Set<string>) {
+  if (!timeContext.weatherContext) return null
+  
+  const weather = timeContext.weatherContext
+  
+  // Filter available products for weather-based content
+  const availableProducts = catalogueItems.filter(p => !usedProducts.has(p.id))
+  const weatherConnection = getWeatherBusinessConnection(business.industry, weather, availableProducts)
+  
+  if (!weatherConnection) return null
+  
+  // Find relevant product for this weather context if available
+  let selectedProductId = null
+  if (availableProducts.length > 0) {
+    const weatherTitle = `Perfect ${weather.season} Weather`
+    const weatherContent = `${weather.season.toLowerCase()} weather seasonal perfect`
+    const relevantProducts = findMostRelevantProducts(availableProducts, timeContext, business.industry, weatherTitle, weatherContent)
+    
+    if (relevantProducts.length > 0) {
+      selectedProductId = relevantProducts[0].id
+    }
+  }
+  
+  return {
+    title: `Perfect ${weather.season} Weather`,
+    caption: `${weatherConnection.emoji} This ${weather.season} weather is perfect for ${weatherConnection.activity}! ${weatherConnection.message} ${weatherConnection.offer} ${weatherConnection.callToAction}`,
+    hashtags: `#${weather.season} #PerfectWeather #${business.industry.replace(/\s+/g, '')} #Community #${business.name.replace(/\s+/g, '')}`,
+    type: 'weather_based',
+    productId: selectedProductId,
+    productImage: selectedProductId ? getProductImageData(availableProducts.find(p => p.id === selectedProductId)) : null
+  }
+}
+
+// Get trending product context
+function getTrendingProductContext(item: any, trendingTopics: any[]) {
+  if (!trendingTopics || trendingTopics.length === 0) return ''
+  
+  const relevantTrend = trendingTopics.find((topic: any) => 
+    item.description?.toLowerCase().includes(topic.topic.toLowerCase()) ||
+    item.category?.toLowerCase().includes(topic.topic.toLowerCase())
+  )
+  
+  if (relevantTrend) {
+    return `This aligns perfectly with the trending ${relevantTrend.topic} movement!`
+  }
+  
+  return `This is exactly what's trending right now!`
+}
+
+// Get trending theme for business
+function getTrendingTheme(trendingTopics: any[], industry: string) {
+  if (!trendingTopics || trendingTopics.length === 0) return 'innovation'
+  
+  const industryRelevantTrends = trendingTopics.filter((topic: any) => 
+    topic.category === industry.toLowerCase() || topic.relevance === 'high'
+  )
+  
+  if (industryRelevantTrends.length > 0) {
+    return industryRelevantTrends[0].topic.toLowerCase()
+  }
+  
+  return trendingTopics[0]?.topic.toLowerCase() || 'innovation'
+}
+
+// Get trending morning topic
+function getTrendingMorningTopic(trendingTopics: any[]) {
+  if (!trendingTopics || trendingTopics.length === 0) return ''
+  
+  const morningRelevantTopics = trendingTopics.filter((topic: any) => 
+    topic.topic.toLowerCase().includes('wellness') ||
+    topic.topic.toLowerCase().includes('productivity') ||
+    topic.topic.toLowerCase().includes('motivation')
+  )
+  
+  if (morningRelevantTopics.length > 0) {
+    return `Speaking of ${morningRelevantTopics[0].topic.toLowerCase()}, it's trending for good reason!`
+  }
+  
+  return `Did you know ${trendingTopics[0]?.topic} is trending right now?`
+}
+
+// Get evening reflection based on trends
+function getEveningReflection(trendingTopics: any[], industry: string) {
+  if (!trendingTopics || trendingTopics.length === 0) return ''
+  
+  const reflectiveTopics = trendingTopics.filter((topic: any) => 
+    topic.topic.toLowerCase().includes('gratitude') ||
+    topic.topic.toLowerCase().includes('reflection') ||
+    topic.topic.toLowerCase().includes('community')
+  )
+  
+  if (reflectiveTopics.length > 0) {
+    return `Today's trending topic of ${reflectiveTopics[0].topic.toLowerCase()} really resonates with our values.`
+  }
+  
+  return `It's been a day full of ${trendingTopics[0]?.topic.toLowerCase()} discussions.`
+}
+
+// Get cohort event context
+function getCohortEventContext(cohort: any, event: any) {
+  const demographics = cohort.demographics
+  
+  if (event.type === 'holiday' && demographics.profession === 'parents') {
+    return 'Perfect for family celebrations!'
+  } else if (event.type === 'business' && demographics.profession === 'professionals') {
+    return 'Great opportunity for networking and business growth!'
+  } else if (event.type === 'awareness' && demographics.ageRange === 'millennials') {
+    return 'A cause that matters to our generation!'
+  }
+  
+  return 'Something we can all get behind!'
+}
+
+// Get entertainment business connection with relevance checking
+function getEntertainmentBusinessConnection(industry: string, entertainment: any, catalogueItems: any[]) {
+  // First check if we have any genuinely relevant products
+  const relevantProduct = findRelevantProductForEntertainment(entertainment, catalogueItems, industry)
+  
+  const connections: any = {
+    'movie': {
+      'Restaurant/Food Service': {
+        emoji: '🍿',
+        timing: 'coming soon',
+        message: 'Perfect time for a movie night dinner!',
+        offer: relevantProduct ? `Try our ${relevantProduct.name} before the show!` : 'Check out our movie night specials!',
+        callToAction: 'What\'s your favorite movie snack?'
+      },
+      'Retail/E-commerce': {
+        emoji: '🎬',
+        timing: 'hitting theaters',
+        message: 'Get your movie premiere look ready!',
+        offer: relevantProduct ? `Our ${relevantProduct.name} is perfect for premiere night!` : 'Shop our entertainment collection!',
+        callToAction: 'What\'s your movie night style?'
+      },
+      'default': {
+        emoji: '🎭',
+        timing: 'creating buzz',
+        message: 'Everyone\'s talking about it!',
+        offer: 'Join the conversation!',
+        callToAction: 'Are you excited to see it?'
+      }
+    },
+    'sports': {
+      'Restaurant/Food Service': {
+        emoji: '🏆',
+        timing: 'game time',
+        message: 'Perfect for watching the big game!',
+        offer: relevantProduct ? `Our ${relevantProduct.name} is perfect for game day!` : 'Check out our game day menu!',
+        callToAction: 'Who are you rooting for?'
+      },
+      'Fitness': {
+        emoji: '💪',
+        timing: 'inspiring athletes everywhere',
+        message: 'Get motivated by the pros!',
+        offer: relevantProduct ? `Train like a champion with our ${relevantProduct.name}!` : 'Get your champion training started!',
+        callToAction: 'What\'s your training goal?'
+      },
+      'default': {
+        emoji: '🎯',
+        timing: 'bringing excitement',
+        message: 'The energy is contagious!',
+        offer: 'Join the excitement!',
+        callToAction: 'Are you following the action?'
+      }
+    }
+  }
+  
+  const type = entertainment.genre ? 'movie' : 'sports'
+  const typeConnections = connections[type]
+  if (!typeConnections) return null
+  
+  // Only return connection if we have a relevant product or it's a naturally fitting industry
+  const industryConnection = typeConnections[industry] || typeConnections['default']
+  
+  // For sports events, only connect if we have a relevant product or it's a naturally fitting industry
+  if (type === 'sports' && !relevantProduct && !['Restaurant/Food Service', 'Fitness', 'Sports'].includes(industry)) {
+    return null
+  }
+  
+  return industryConnection
+}
+
+// Find genuinely relevant products for entertainment events
+function findRelevantProductForEntertainment(entertainment: any, catalogueItems: any[], industry: string) {
+  if (!catalogueItems || catalogueItems.length === 0) return null
+  
+  const eventName = (entertainment.title || entertainment.name || '').toLowerCase()
+  const eventType = entertainment.genre ? 'movie' : 'sports'
+  
+  // Define relevant keywords for different entertainment types
+  const relevantKeywords: any = {
+    'sports': {
+      'f1': ['racing', 'speed', 'formula', 'motorsport', 'automotive', 'car', 'racing gear'],
+      'football': ['football', 'game day', 'sports', 'team', 'fan gear', 'jersey'],
+      'basketball': ['basketball', 'nba', 'sports', 'team', 'fan gear', 'jersey'],
+      'baseball': ['baseball', 'sports', 'team', 'fan gear', 'jersey'],
+      'soccer': ['soccer', 'football', 'sports', 'team', 'fan gear', 'jersey'],
+      'general_sports': ['sports', 'athletic', 'team', 'fan', 'game day', 'jersey', 'gear']
+    },
+    'movie': {
+      'action': ['action', 'adventure', 'hero', 'superhero'],
+      'horror': ['horror', 'scary', 'halloween', 'spooky'],
+      'romance': ['romantic', 'date night', 'valentine'],
+      'comedy': ['fun', 'party', 'celebration'],
+      'general_movie': ['movie', 'cinema', 'entertainment', 'popcorn', 'date night']
+    }
+  }
+  
+  // Find specific event keywords
+  let eventKeywords: string[] = []
+  
+  if (eventType === 'sports') {
+    if (eventName.includes('f1') || eventName.includes('formula') || eventName.includes('grand prix')) {
+      eventKeywords = relevantKeywords.sports.f1
+    } else if (eventName.includes('football') || eventName.includes('nfl')) {
+      eventKeywords = relevantKeywords.sports.football
+    } else if (eventName.includes('basketball') || eventName.includes('nba')) {
+      eventKeywords = relevantKeywords.sports.basketball
+    } else if (eventName.includes('baseball') || eventName.includes('mlb')) {
+      eventKeywords = relevantKeywords.sports.baseball
+    } else if (eventName.includes('soccer') || eventName.includes('champions league')) {
+      eventKeywords = relevantKeywords.sports.soccer
+    } else {
+      eventKeywords = relevantKeywords.sports.general_sports
+    }
+  } else {
+    eventKeywords = relevantKeywords.movie.general_movie
+  }
+  
+  // Find products that genuinely match the event
+  const relevantProduct = catalogueItems.find(product => {
+    const productName = product.name.toLowerCase()
+    const productDescription = (product.description || '').toLowerCase()
+    const productCategory = (product.category || '').toLowerCase()
+    
+    // Check for direct keyword matches
+    const hasDirectMatch = eventKeywords.some(keyword => 
+      productName.includes(keyword) || 
+      productDescription.includes(keyword) || 
+      productCategory.includes(keyword)
+    )
+    
+    // For F1/racing events, be very specific
+    if (eventName.includes('f1') || eventName.includes('formula') || eventName.includes('grand prix')) {
+      return hasDirectMatch && (
+        productName.includes('racing') || 
+        productName.includes('speed') || 
+        productName.includes('formula') || 
+        productName.includes('motorsport') ||
+        productName.includes('automotive') ||
+        productCategory.includes('automotive') ||
+        productCategory.includes('racing')
+      )
+    }
+    
+    return hasDirectMatch
+  })
+  
+  return relevantProduct || null
+}
+
+// Get weather business connection
+function getWeatherBusinessConnection(industry: string, weather: any, catalogueItems: any[]) {
+  const connections: any = {
+    'spring': {
+      'Restaurant/Food Service': {
+        emoji: '🌸',
+        activity: 'outdoor dining',
+        message: 'Our patio is calling your name!',
+        offer: catalogueItems.length > 0 ? `Try our fresh ${catalogueItems[0].name} in the sunshine!` : 'Enjoy our spring menu outside!',
+        callToAction: 'Ready for al fresco dining?'
+      },
+      'Retail/E-commerce': {
+        emoji: '🌺',
+        activity: 'spring shopping',
+        message: 'Time to refresh your wardrobe!',
+        offer: catalogueItems.length > 0 ? `Our ${catalogueItems[0].name} is perfect for spring!` : 'Check out our spring collection!',
+        callToAction: 'What\'s your spring style?'
+      },
+      'default': {
+        emoji: '🌿',
+        activity: 'new beginnings',
+        message: 'Fresh starts are in the air!',
+        offer: 'Perfect time for something new!',
+        callToAction: 'What are you starting fresh?'
+      }
+    }
+  }
+  
+  const seasonConnections = connections[weather.season]
+  if (!seasonConnections) return null
+  
+  return seasonConnections[industry] || seasonConnections['default']
+}
+
 // Helper function to generate seasonal content
 function generateSeasonalContent(business: any, timeContext: any) {
   const month = timeContext.monthName.toLowerCase()
@@ -598,6 +1193,276 @@ function generateSeasonalContent(business: any, timeContext: any) {
   
   // Add more seasonal content for other months and industries
   return null
+}
+
+// New helper functions for enhanced product relevance
+
+// Find most relevant products based on specific idea title and content
+function findMostRelevantProducts(catalogueItems: any[], timeContext: any, industry: string, ideaTitle?: string, ideaContent?: string) {
+  if (!catalogueItems || catalogueItems.length === 0) return []
+  
+  // Score products based on relevance factors
+  const scoredProducts = catalogueItems.map(product => {
+    let score = 0
+    const productName = product.name.toLowerCase()
+    const productDescription = (product.description || '').toLowerCase()
+    const productCategory = (product.category || '').toLowerCase()
+    
+    // If we have specific idea context, prioritize exact matches
+    if (ideaTitle || ideaContent) {
+      const titleLower = (ideaTitle || '').toLowerCase()
+      const contentLower = (ideaContent || '').toLowerCase()
+      
+      // Check for direct product name matches in title/content
+      if (titleLower.includes(productName) || contentLower.includes(productName)) {
+        score += 10 // High priority for exact matches
+      }
+      
+      // Check for category matches in title/content
+      if (productCategory && (titleLower.includes(productCategory) || contentLower.includes(productCategory))) {
+        score += 5
+      }
+      
+      // Check for keyword matches
+      const productKeywords = [
+        ...productName.split(' '),
+        ...productDescription.split(' '),
+        ...productCategory.split(' ')
+      ].filter(word => word.length > 3) // Only meaningful words
+      
+      productKeywords.forEach(keyword => {
+        if (titleLower.includes(keyword) || contentLower.includes(keyword)) {
+          score += 2
+        }
+      })
+    }
+    
+    // Only add contextual scoring if we have some base relevance
+    if (score > 0) {
+      // Time-based relevance
+      if (timeContext.timeOfDay === 'morning') {
+        if (productName.includes('coffee') || productName.includes('breakfast') || 
+            productName.includes('morning') || productCategory.includes('beverage')) {
+          score += 1
+        }
+      } else if (timeContext.timeOfDay === 'evening') {
+        if (productName.includes('dinner') || productName.includes('evening') || 
+            productName.includes('relaxing') || productCategory.includes('comfort')) {
+          score += 1
+        }
+      }
+      
+      // Seasonal relevance
+      const season = timeContext.seasonalContext?.season.toLowerCase()
+      if (season) {
+        if (productName.includes(season) || productDescription.includes(season) || 
+            productCategory.includes(season)) {
+          score += 1
+        }
+      }
+    }
+    
+    return { ...product, relevanceScore: score }
+  })
+  
+  // Only return products with meaningful relevance scores
+  const relevantProducts = scoredProducts.filter(product => product.relevanceScore > 0)
+  
+  // Sort by relevance score and return top products
+  return relevantProducts.sort((a, b) => b.relevanceScore - a.relevanceScore)
+}
+
+// Get product relevance context for better messaging
+function getProductRelevanceContext(product: any, timeContext: any, industry: string) {
+  const productName = product.name.toLowerCase()
+  const productDescription = (product.description || '').toLowerCase()
+  const season = timeContext.seasonalContext?.season.toLowerCase()
+  
+  let context = ''
+  let callToAction = 'What do you think?'
+  let hashtags = '#Trending'
+  
+  // Time-based context
+  if (timeContext.timeOfDay === 'morning' && 
+      (productName.includes('coffee') || productName.includes('breakfast'))) {
+    context = 'Perfect way to start your morning!'
+    callToAction = 'How do you like to start your day?'
+    hashtags = '#MorningFuel #StartYourDay'
+  } else if (timeContext.timeOfDay === 'evening' && 
+             (productName.includes('dinner') || productName.includes('relaxing'))) {
+    context = 'Ideal for winding down your evening!'
+    callToAction = 'How do you unwind after a long day?'
+    hashtags = '#EveningTreat #UnwindTime'
+  }
+  
+  // Seasonal context
+  if (season && (productName.includes(season) || productDescription.includes(season))) {
+    context = `Perfect for this ${season} season!`
+    callToAction = `What's your favorite ${season} activity?`
+    hashtags = `#${season.charAt(0).toUpperCase() + season.slice(1)}Perfect #SeasonalFavorite`
+  }
+  
+  // Trending context
+  if (timeContext.trendingTopics) {
+    const relevantTrend = timeContext.trendingTopics.find((topic: any) => 
+      productName.includes(topic.topic.toLowerCase()) || 
+      productDescription.includes(topic.topic.toLowerCase())
+    )
+    if (relevantTrend) {
+      context = `Right on trend with the ${relevantTrend.topic} movement!`
+      callToAction = `Are you following the ${relevantTrend.topic} trend?`
+      hashtags = relevantTrend.hashtags.join(' ')
+    }
+  }
+  
+  return { context, callToAction, hashtags }
+}
+
+// Get product process context for behind-the-scenes content
+function getProductProcessContext(product: any, industry: string) {
+  const productName = product.name.toLowerCase()
+  const industryLower = industry.toLowerCase()
+  
+  let process = ''
+  let question = 'What would you like to see more of?'
+  let hashtags = '#Process'
+  
+  if (industryLower.includes('food') || industryLower.includes('restaurant')) {
+    process = 'From selecting the finest ingredients to the final plating, every step is done with precision.'
+    question = 'What\'s your favorite part of the cooking process?'
+    hashtags = '#FreshIngredients #CookingProcess #ChefLife'
+  } else if (industryLower.includes('retail') || industryLower.includes('fashion')) {
+    process = 'From design concept to final quality check, we ensure every detail meets our standards.'
+    question = 'What aspect of design interests you most?'
+    hashtags = '#DesignProcess #QualityControl #Craftsmanship'
+  } else if (industryLower.includes('beauty')) {
+    process = 'Each product goes through rigorous testing and refinement to ensure it delivers results.'
+    question = 'What\'s most important to you in beauty products?'
+    hashtags = '#ProductTesting #BeautyScience #QualityFirst'
+  } else if (industryLower.includes('fitness')) {
+    process = 'Our equipment is tested by professionals to ensure safety and effectiveness.'
+    question = 'What do you look for in fitness equipment?'
+    hashtags = '#FitnessEquipment #SafetyFirst #ProfessionalTested'
+  } else {
+    process = 'Every aspect is carefully planned and executed to deliver the best possible result.'
+    question = 'What matters most to you in our process?'
+    hashtags = '#AttentionToDetail #QualityProcess'
+  }
+  
+  return { process, question, hashtags }
+}
+
+// Get product customer story context
+function getProductCustomerStoryContext(product: any, cohort: any) {
+  const productName = product.name
+  const demographics = cohort.demographics
+  
+  let testimonial = ''
+  let customerName = 'Happy Customer'
+  let impact = ''
+  let question = 'What\'s your experience been like?'
+  
+  // Generate testimonial based on product and demographics
+  if (demographics.ageRange === 'young_adults') {
+    testimonial = `This ${productName} is exactly what I needed! Perfect for my busy lifestyle.`
+    customerName = 'Alex, 25'
+    impact = 'It\'s amazing how something so simple can make such a big difference!'
+    question = 'How has this fit into your daily routine?'
+  } else if (demographics.ageRange === 'millennials') {
+    testimonial = `Finally found the perfect ${productName}! Great quality and value.`
+    customerName = 'Sarah, 32'
+    impact = 'It\'s exactly what I was looking for to balance work and personal life.'
+    question = 'What made you choose this over other options?'
+  } else if (demographics.profession === 'professionals') {
+    testimonial = `Outstanding ${productName}! The quality and attention to detail is impressive.`
+    customerName = 'Michael, Executive'
+    impact = 'As a professional, I appreciate products that deliver on their promises.'
+    question = 'What professional standards matter most to you?'
+  } else if (demographics.profession === 'parents') {
+    testimonial = `Love this ${productName}! It\'s family-friendly and so convenient.`
+    customerName = 'Jennifer, Mom of 3'
+    impact = 'With a busy family life, this has been a real game-changer.'
+    question = 'How do you balance family needs with personal preferences?'
+  } else {
+    testimonial = `Absolutely love this ${productName}! Exceeded all my expectations.`
+    customerName = 'Chris'
+    impact = 'Sometimes you find exactly what you didn\'t know you were looking for.'
+    question = 'What surprised you most about your experience?'
+  }
+  
+  return { testimonial, customerName, impact, question }
+}
+
+// Find morning-relevant products
+function findMorningRelevantProduct(catalogueItems: any[], industry: string) {
+  if (!catalogueItems || catalogueItems.length === 0) return null
+  
+  const morningKeywords = ['coffee', 'breakfast', 'morning', 'energy', 'start', 'fresh', 'wake']
+  
+  const morningProduct = catalogueItems.find(product => {
+    const productName = product.name.toLowerCase()
+    const productDescription = (product.description || '').toLowerCase()
+    const productCategory = (product.category || '').toLowerCase()
+    
+    return morningKeywords.some(keyword => 
+      productName.includes(keyword) || 
+      productDescription.includes(keyword) || 
+      productCategory.includes(keyword)
+    )
+  })
+  
+  return morningProduct || null
+}
+
+// Find evening-relevant products
+function findEveningRelevantProduct(catalogueItems: any[], industry: string) {
+  if (!catalogueItems || catalogueItems.length === 0) return null
+  
+  const eveningKeywords = ['dinner', 'evening', 'relax', 'comfort', 'unwind', 'night', 'rest']
+  
+  const eveningProduct = catalogueItems.find(product => {
+    const productName = product.name.toLowerCase()
+    const productDescription = (product.description || '').toLowerCase()
+    const productCategory = (product.category || '').toLowerCase()
+    
+    return eveningKeywords.some(keyword => 
+      productName.includes(keyword) || 
+      productDescription.includes(keyword) || 
+      productCategory.includes(keyword)
+    )
+  })
+  
+  return eveningProduct || null
+}
+
+// Remove duplicate ideas based on title similarity and content type
+function removeDuplicateIdeas(ideas: any[]) {
+  const uniqueIdeas = []
+  const seenTitles = new Set<string>()
+  const seenTypes = new Set<string>()
+  
+  for (const idea of ideas) {
+    // Normalize title for comparison
+    const normalizedTitle = idea.title.toLowerCase().replace(/[^\w\s]/g, '').trim()
+    
+    // Check for duplicate titles or types
+    const isDuplicateTitle = seenTitles.has(normalizedTitle)
+    const isDuplicateType = seenTypes.has(idea.type)
+    
+    // Skip if it's a duplicate
+    if (isDuplicateTitle || isDuplicateType) {
+      continue
+    }
+    
+    // Add to unique ideas
+    uniqueIdeas.push(idea)
+    seenTitles.add(normalizedTitle)
+    if (idea.type) {
+      seenTypes.add(idea.type)
+    }
+  }
+  
+  return uniqueIdeas
 }
 
 // Predefined post ideas for different business categories (fallback)
@@ -778,8 +1643,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get time context for personalization
-    const timeContext = getTimeContext()
+    // Get enhanced time context with real-time trending data
+    const timeContext = await getEnhancedTimeContext()
     
     // Try to get business data and catalogue for personalization
     let business = null
@@ -810,9 +1675,9 @@ export async function POST(request: NextRequest) {
 
     let ideas: any[] = []
 
-    // Generate personalized ideas if we have business data
-    if (business && catalogueItems.length > 0) {
-      ideas = generatePersonalizedIdeas(business, catalogueItems, timeContext)
+    // Generate enhanced personalized ideas with real-time data
+    if (business) {
+      ideas = await generateEnhancedPersonalizedIdeas(business, catalogueItems, timeContext)
     }
 
     // If we don't have enough personalized ideas, supplement with category-based ideas
@@ -847,17 +1712,23 @@ export async function POST(request: NextRequest) {
       ideas = [...ideas, ...shuffled.slice(0, neededIdeas)]
     }
 
-    // Ensure we have exactly 3 ideas
-    const finalIdeas = ideas.slice(0, 3)
+    // Remove duplicates and ensure we have exactly 3 ideas
+    const uniqueIdeas = removeDuplicateIdeas(ideas)
+    const finalIdeas = uniqueIdeas.slice(0, 3)
 
     return NextResponse.json({
       success: true,
       category: category.toLowerCase(),
       personalized: business !== null,
+      enhanced: true,
       timeContext: {
         timeOfDay: timeContext.timeOfDay,
         dayName: timeContext.dayName,
-        monthName: timeContext.monthName
+        monthName: timeContext.monthName,
+        trendingTopicsCount: timeContext.trendingTopics?.length || 0,
+        upcomingEventsCount: timeContext.upcomingEvents?.length || 0,
+        upcomingMoviesCount: timeContext.upcomingMovies?.length || 0,
+        upcomingSportsCount: timeContext.upcomingSports?.length || 0
       },
       ideas: finalIdeas
     })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import PromotePostModal from '@/components/PromotePostModal'
@@ -17,25 +18,30 @@ interface Post {
   likes: number
   comments: number
   mediaUrl?: string
+  businessId: string
 }
 
 export default function PostsPage() {
+  const { data: session } = useSession()
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'draft' | 'scheduled' | 'published'>('all')
   const [promoteModalOpen, setPromoteModalOpen] = useState(false)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
 
-  const businessId = 'demo-business-id' // Mock business ID
-
   useEffect(() => {
-    fetchPosts()
-  }, [])
+    if (session?.user?.id) {
+      fetchPosts()
+    }
+  }, [session])
 
   const fetchPosts = async () => {
+    if (!session?.user?.id) return
+    
     setLoading(true)
     try {
-      const response = await fetch(`/api/posts?businessId=${businessId}`)
+      // Use userId to fetch posts through user's businesses
+      const response = await fetch(`/api/posts?userId=${session.user.id}`)
       const data = await response.json()
       
       if (response.ok) {
@@ -437,7 +443,7 @@ export default function PostsPage() {
             isOpen={promoteModalOpen}
             onClose={() => setPromoteModalOpen(false)}
             post={selectedPost}
-            businessId={businessId}
+            businessId={selectedPost.businessId}
             onSuccess={handlePromoteSuccess}
           />
         )}

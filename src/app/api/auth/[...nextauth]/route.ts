@@ -48,10 +48,12 @@ export const authOptions: NextAuthOptions = {
     })
   ],
   session: {
-    strategy: 'jwt'
+    strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   pages: {
-    signIn: '/auth/signin'
+    signIn: '/auth/signin',
+    signOut: '/', // Redirect to home page after sign out
   },
   callbacks: {
     async jwt({ token, user }) {
@@ -65,6 +67,16 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string
       }
       return session
+    },
+    async signOut({ token, session }) {
+      // Clear any additional data on sign out
+      return true
+    }
+  },
+  events: {
+    async signOut(message) {
+      // Log sign out events for debugging
+      console.log('User signed out:', message)
     }
   }
 }

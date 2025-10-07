@@ -68,43 +68,17 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    // Check if business exists, if not try to find it by a different method
+    // Check if business exists
     let business = await prisma.business.findUnique({
       where: { id: businessId }
     })
 
     if (!business) {
-      // Try to find business by user session or other means
-      // For now, we'll be more lenient and just log the issue
-      console.warn(`Business with ID ${businessId} not found, but proceeding with catalogue update`)
-      
-      // Instead of failing, we'll update the business table if needed
-      try {
-        // Try to create or update the business record
-        business = await prisma.business.upsert({
-          where: { id: businessId },
-          update: {
-            catalogue: JSON.stringify(catalogueItems)
-          },
-          create: {
-            id: businessId,
-            name: 'Unknown Business',
-            industry: 'Unknown',
-            description: 'Business created during catalogue update',
-            socialGoals: '[]',
-            targetAudience: 'General',
-            contentTypes: '[]',
-            catalogue: JSON.stringify(catalogueItems),
-            userId: 'system' // This should be replaced with actual user ID
-          }
-        })
-      } catch (upsertError) {
-        console.error('Failed to create/update business:', upsertError)
-        return NextResponse.json(
-          { error: 'Business not found and could not be created. Please ensure you are properly logged in and have completed business setup.' },
-          { status: 404 }
-        )
-      }
+      console.error(`Business with ID ${businessId} not found`)
+      return NextResponse.json(
+        { error: 'Business not found. Please complete your business setup first.' },
+        { status: 404 }
+      )
     }
 
     // Delete existing catalogue items for this business
@@ -114,14 +88,26 @@ export async function PUT(request: NextRequest) {
 
     // Create new catalogue items
     if (catalogueItems.length > 0) {
-      const validatedItems = catalogueItems.map((item: any) => ({
-        name: item.name.trim(),
-        description: item.description || '',
-        category: item.category || '',
-        price: item.price && !isNaN(Number(item.price)) ? Number(item.price) : 0,
-        imageUrl: item.imageUrl || '',
-        businessId
-      }))
+      const validatedItems = catalogueItems.map((item: any) => {
+        // Check if imageData is too large (limit to ~1MB base64 which is ~750KB actual image)
+        let imageData = item.imageData || null
+        if (imageData && imageData.length > 1000000) {
+          console.warn(`Image data too large for item ${item.name}, removing image data`)
+          imageData = null
+        }
+
+        return {
+          name: item.name.trim(),
+          description: item.description || '',
+          category: item.category || '',
+          price: item.price && !isNaN(Number(item.price)) ? Number(item.price) : 0,
+          imageUrl: item.imageUrl || null,
+          imageData: imageData,
+          imageName: imageData ? (item.imageName || null) : null,
+          imageType: imageData ? (item.imageType || null) : null,
+          businessId
+        }
+      })
 
       await prisma.catalogueItem.createMany({
         data: validatedItems
@@ -147,16 +133,40 @@ export async function PUT(request: NextRequest) {
     
     // Check for specific Prisma errors
     if (error instanceof Error) {
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      })
+      
       if (error.message.includes('Foreign key constraint')) {
         return NextResponse.json(
-          { error: 'Invalid business ID provided' },
+          { error: 'Invalid business ID provided', details: error.message },
           { status: 400 }
+        )
+      }
+      
+      if (error.message.includes('Unique constraint')) {
+        return NextResponse.json(
+          { error: 'Duplicate entry detected', details: error.message },
+          { status: 400 }
+        )
+      }
+      
+      // Database connection errors
+      if (error.message.includes('ECONNREFUSED') || error.message.includes('database')) {
+        return NextResponse.json(
+          { error: 'Database connection error. Please try again later.', details: 'Database unavailable' },
+          { status: 503 }
         )
       }
     }
     
     return NextResponse.json(
-      { error: 'Internal server error. Please try again.' },
+      { 
+        error: 'Internal server error. Please try again.',
+        details: process.env.NODE_ENV === 'development' ? (error as Error).message : 'Server error'
+      },
       { status: 500 }
     )
   }

@@ -8,6 +8,12 @@ interface PostIdea {
   title: string
   caption: string
   hashtags: string
+  productImage?: {
+    data?: string
+    url?: string
+    type?: string
+    name?: string
+  } | null
 }
 
 export default function ComposePage() {
@@ -59,6 +65,32 @@ export default function ComposePage() {
           title: idea.title,
           caption: `${idea.caption}\n\n${idea.hashtags}`
         }))
+
+        // Handle product image if available
+        if (idea.productImage) {
+          let imageUrl = ''
+          let imageName = idea.productImage.name || 'product-image.jpg'
+          
+          if (idea.productImage.data) {
+            // Use base64 data
+            imageUrl = `data:${idea.productImage.type || 'image/jpeg'};base64,${idea.productImage.data}`
+          } else if (idea.productImage.url) {
+            // Use URL
+            imageUrl = idea.productImage.url
+          }
+          
+          if (imageUrl) {
+            setImagePreview(imageUrl)
+            setFormData(prev => ({ ...prev, mediaUrl: imageUrl }))
+            
+            // Create a virtual file object for display purposes
+            const virtualFile = new File([''], imageName, { 
+              type: idea.productImage.type || 'image/jpeg' 
+            })
+            setUploadedImage(virtualFile)
+          }
+        }
+
         // Clear the localStorage after using the idea
         localStorage.removeItem('selectedIdea')
       } catch (error) {
